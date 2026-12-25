@@ -9,9 +9,11 @@ import University.exam.repository.AnswerRepository;
 import University.exam.repository.ExamAttemptRepository;
 import University.exam.repository.QuestionRepository;
 import University.exam.repository.SubmissionRepository;
+import University.exam.security.ExamAccess;
 import University.exam.service.DrawingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDateTime;
@@ -40,65 +42,54 @@ public class DrawingController {
     private QuestionRepository questionRepository;
 
     @PostMapping("/save")
+    @Transactional
     public ResponseEntity<?> saveDrawing(@RequestBody Map<String, Object> payload, HttpSession session) {
         String enrollmentNo = (String) session.getAttribute("loggedInStudent");
         if (enrollmentNo == null) return ResponseEntity.status(401).body("Unauthorized");
 
-        Long attemptId = payload.get("attemptId") != null ? Long.valueOf(payload.get("attemptId").toString()) : null;
-        Long submissionId = payload.get("submissionId") != null ? Long.valueOf(payload.get("submissionId").toString()) : null;
-        Long questionId = payload.get("questionId") != null ? Long.valueOf(payload.get("questionId").toString()) : null;
+        Long attemptId = ExamAccess.id(payload, "attemptId", false);
+        Long submissionId = ExamAccess.id(payload, "submissionId", false);
+        Long questionId = ExamAccess.id(payload, "questionId", true);
+        ExamAccess.singleTarget(attemptId, submissionId);
         String canvasJson = payload.get("canvasJson") != null ? payload.get("canvasJson").toString() : "";
         String canvasImage = payload.get("canvasImage") != null ? payload.get("canvasImage").toString() : "";
 
-        if (questionId == null) {
-            return ResponseEntity.badRequest().body("Missing Question ID");
-        }
-
-        // Find or create the corresponding Answer entity
+        // Authorize the parent and question before reading or creating any answer.
         Answer answer;
         if (attemptId != null) {
             ExamAttempt attempt = examAttemptRepository.findById(attemptId).orElse(null);
-            if (attempt == null || "Submitted".equals(attempt.getStatus())) {
-                return ResponseEntity.badRequest().body("Invalid attempt");
-            }
+            if (attempt == null) return ResponseEntity.notFound().build();
+            ExamAccess.owner(attempt.getStudent(), enrollmentNo);
+            ExamAccess.writable(attempt.getStatus());
             Question question = questionRepository.findById(questionId).orElse(null);
+            ExamAccess.question(question, attempt);
             answer = answerRepository.findFirstByExamAttemptIdAndQuestionIdOrderByUpdatedAtDesc(attemptId, questionId)
-                    .orElseGet(() -> {
-                        Answer a = new Answer();
-                        a.setExamAttempt(attempt);
-                        a.setQuestion(question);
-                        a.setQuestionText(question != null ? question.getText() : "Theory Answer");
-                        a.setMaxMarks(question != null ? question.getMarks() : 0.0);
-                        a.setStudentAnswer("");
-                        a.setUpdatedAt(LocalDateTime.now());
-                        return answerRepository.save(a);
-                    });
-        } else if (submissionId != null) {
-            Submission submission = submissionRepository.findById(submissionId).orElse(null);
-            if (submission == null || "Submitted".equals(submission.getStatus())) {
-                return ResponseEntity.badRequest().body("Invalid submission");
-            }
-            Question question = questionRepository.findById(questionId).orElse(null);
-            answer = answerRepository.findFirstBySubmissionIdAndQuestionIdOrderByUpdatedAtDesc(submissionId, questionId)
-                    .orElseGet(() -> {
-                        Answer a = new Answer();
-                        a.setSubmission(submission);
-                        a.setQuestion(question);
-                        a.setQuestionText(question != null ? question.getText() : "Paper Answer");
-                        a.setMaxMarks(question != null ? question.getMarks() : 0.0);
-                        a.setStudentAnswer("");
-                        a.setUpdatedAt(LocalDateTime.now());
-                        return answerRepository.save(a);
-                    });
+                    .orElseGet(() -> newAnswer(attempt, null, question));
         } else {
-            return ResponseEntity.badRequest().body("Missing Attempt/Submission ID");
+            Submission submission = submissionRepository.findById(submissionId).orElse(null);
+            if (submission == null) return ResponseEntity.notFound().build();
+            ExamAccess.owner(submission.getStudent(), enrollmentNo);
+            ExamAccess.writable(submission.getStatus());
+            Question question = questionRepository.findById(questionId).orElse(null);
+            ExamAccess.question(question, submission);
+            answer = answerRepository.findFirstBySubmissionIdAndQuestionIdOrderByUpdatedAtDesc(submissionId, questionId)
+                    .orElseGet(() -> newAnswer(null, submission, question));
         }
 
         drawingService.saveDrawing(answer, canvasJson, canvasImage);
+        return ResponseEntity.ok(Collections.singletonMap("status", "saved"));
+    }
 
-        Map<String, String> response = new HashMap<>();
-        response.put("status", "saved");
-        return ResponseEntity.ok(response);
+    private Answer newAnswer(ExamAttempt attempt, Submission submission, Question question) {
+        Answer answer = new Answer();
+        answer.setExamAttempt(attempt);
+        answer.setSubmission(submission);
+        answer.setQuestion(question);
+        answer.setQuestionText(question.getText());
+        answer.setMaxMarks(question.getMarks() != null ? question.getMarks() : 0.0);
+        answer.setStudentAnswer("");
+        answer.setUpdatedAt(LocalDateTime.now());
+        return answerRepository.save(answer);
     }
 
     @GetMapping("/get")
@@ -107,14 +98,23 @@ public class DrawingController {
             @RequestParam(name = "submissionId", required = false) Long submissionId,
             @RequestParam("questionId") Long questionId,
             HttpSession session) {
-        
         String enrollmentNo = (String) session.getAttribute("loggedInStudent");
         if (enrollmentNo == null) return ResponseEntity.status(401).body("Unauthorized");
+        ExamAccess.singleTarget(attemptId, submissionId);
+        if (questionId == null || questionId <= 0) return ResponseEntity.badRequest().body("Invalid questionId");
 
-        Optional<Answer> answerOpt = Optional.empty();
+        Optional<Answer> answerOpt;
         if (attemptId != null) {
+            ExamAttempt attempt = examAttemptRepository.findById(attemptId).orElse(null);
+            if (attempt == null) return ResponseEntity.notFound().build();
+            ExamAccess.owner(attempt.getStudent(), enrollmentNo);
+            ExamAccess.question(questionRepository.findById(questionId).orElse(null), attempt);
             answerOpt = answerRepository.findFirstByExamAttemptIdAndQuestionIdOrderByUpdatedAtDesc(attemptId, questionId);
-        } else if (submissionId != null) {
+        } else {
+            Submission submission = submissionRepository.findById(submissionId).orElse(null);
+            if (submission == null) return ResponseEntity.notFound().build();
+            ExamAccess.owner(submission.getStudent(), enrollmentNo);
+            ExamAccess.question(questionRepository.findById(questionId).orElse(null), submission);
             answerOpt = answerRepository.findFirstBySubmissionIdAndQuestionIdOrderByUpdatedAtDesc(submissionId, questionId);
         }
 
@@ -128,7 +128,6 @@ public class DrawingController {
                 return ResponseEntity.ok(response);
             }
         }
-
         return ResponseEntity.ok(Collections.emptyMap());
     }
 }
