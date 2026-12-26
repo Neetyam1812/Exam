@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Exam System</title>
+    <!-- Bootstrap CSS, Icons, and Google Fonts -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Page-specific styles using canonical tokens from fragments.html */
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary-border);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: transparent;
+            transition: var(--transition-smooth);
+        }
+
+        .stat-card.stat-orange:hover::after { background: var(--primary); }
+        .stat-card.stat-green:hover::after { background: var(--success); }
+        .stat-card.stat-amber:hover::after { background: var(--warning); }
+        .stat-card.stat-purple:hover::after { background: var(--purple); }
+
+        .icon-box-saas {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: var(--transition-smooth);
+        }
+
+        .stat-card:hover .icon-box-saas {
+            transform: scale(1.06);
+        }
+
+        .stat-card-footer {
+            margin-top: auto;
+            padding-top: var(--space-3);
+            border-top: var(--border-width) solid var(--border-color);
+        }
+
+        /* Header utility widgets */
+        .header-date-pill {
+            min-height: var(--control-height);
+            padding: 0 var(--space-3);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            background-color: var(--card-bg);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--card-shadow);
+            white-space: nowrap;
+        }
+
+        .notif-dropdown-btn {
+            width: var(--control-height);
+            height: var(--control-height);
+            min-height: var(--control-height) !important;
+            padding: 0 !important;
+            border-radius: var(--radius-pill) !important;
+            background-color: var(--card-bg);
+            border: var(--border-width) solid var(--border-color) !important;
+            color: var(--text-secondary);
+            box-shadow: var(--card-shadow);
+        }
+
+        .notif-dropdown-btn:hover,
+        .notif-dropdown-btn:focus-visible {
+            color: var(--primary);
+            border-color: var(--primary-border) !important;
+            background-color: var(--surface-subtle);
+        }
+
+        .notif-dropdown-btn::after {
+            display: none !important;
+        }
+
+        .notif-dropdown-menu {
+            width: min(320px, calc(100vw - 24px));
+            font-size: 13px;
+            background-color: var(--card-bg);
+            border: var(--border-width) solid var(--border-color-strong);
+            border-radius: var(--radius-lg);
+            z-index: 1100;
+        }
+
+        /* Balanced Summary Tiles Grid */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: var(--space-3);
+            flex: 1 1 auto;
+            align-items: stretch;
+        }
+
+        .summary-tile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: var(--space-4) var(--space-2);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-canvas);
+            min-width: 0;
+            transition: var(--transition-smooth);
+        }
+
+        .summary-tile:hover {
+            border-color: var(--border-color-strong);
+            transform: translateY(-1px);
+        }
+
+        .summary-tile-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: var(--space-2);
+            flex-shrink: 0;
+        }
+
+        /* Hover Action Card & Task Row Styling */
+        .hover-action {
+            transition: var(--transition-smooth);
+            position: relative;
+            border-left: 3px solid transparent !important;
+        }
+
+        .hover-action:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary-border) !important;
+            border-left-color: var(--primary) !important;
+            box-shadow: var(--card-shadow-hover);
+        }
+
+        a.hover-action {
+            padding-right: var(--space-7) !important;
+        }
+
+        a.hover-action::after {
+            content: '\f285';
+            font-family: 'bootstrap-icons' !important;
+            position: absolute;
+            right: var(--space-3);
+            top: 50%;
+            transform: translateY(-50%) translateX(4px);
+            font-size: 13px;
+            color: var(--primary);
+            opacity: 0;
+            transition: var(--transition-smooth);
+        }
+
+        a.hover-action:hover::after {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+
+        .task-row {
+            padding: var(--space-3) var(--space-4);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-canvas);
+        }
+
+        .task-row:hover {
+            transform: translateY(-1px);
+        }
+
+        .drag-drop-zone {
+            flex: 1 1 auto;
+            min-height: 148px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed var(--primary);
+            border-radius: var(--radius-lg);
+            background-color: var(--bg-canvas);
+            padding: var(--space-6);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .drag-drop-zone:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* Live Exam HUD */
+        #live-exam-hud {
+            border-radius: var(--radius-lg);
+        }
+
+        .hud-clock-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2);
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-pill);
+            border: var(--border-width) solid rgba(239, 68, 68, 0.25);
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            font-size: 13px;
+            font-weight: 800;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Table Filter Controls */
+        .dashboard-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-3);
+            margin-bottom: var(--space-4);
+            padding: var(--space-2) var(--space-3);
+            background-color: var(--card-bg);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+        }
+
+        .dashboard-search-wrap {
+            position: relative;
+            flex: 1 1 240px;
+            max-width: 380px;
+            min-width: 0;
+        }
+
+        .dashboard-search-wrap .form-control {
+            padding-left: 38px;
+            border-radius: var(--radius-pill);
+            background-color: var(--bg-canvas);
+        }
+
+        .filter-tab-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-1);
+            padding: var(--space-1);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-pill);
+            background-color: var(--bg-canvas);
+        }
+
+        .filter-tab-btn {
+            min-height: var(--control-height-sm) !important;
+            padding: 0 var(--space-3) !important;
+            border-radius: var(--radius-pill) !important;
+            border: none !important;
+            background: transparent !important;
+            color: var(--text-muted) !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            transition: var(--transition-smooth);
+        }
+
+        .filter-tab-btn.active {
+            background: var(--primary-gradient) !important;
+            color: #ffffff !important;
+            box-shadow: 0 3px 10px rgba(255, 107, 0, 0.22);
+        }
+
+        .filter-tab-btn:hover:not(.active) {
+            color: var(--primary) !important;
+            background-color: var(--primary-light) !important;
+        }
+
+        /* SaaS Table aligned with .table-card */
+        .saas-table-card {
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            background-color: var(--card-bg);
+            transition: var(--transition-smooth);
+        }
+
+        .saas-table {
+            margin-bottom: 0;
+        }
+
+        .saas-table thead th {
+            background-color: var(--table-header-bg);
+            color: var(--text-muted);
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.65px;
+            padding: var(--space-3) var(--space-4);
+            border-bottom: var(--border-width) solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .saas-table tbody td {
+            padding: var(--space-3) var(--space-4);
+            vertical-align: middle;
+        }
+
+        .paper-count-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-pill);
+            font-size: 12.5px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Status badges (class names preserved for JS updates) */
+        .status-badge-premium {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: var(--space-1) 10px;
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: var(--radius-pill);
+            letter-spacing: 0.45px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            line-height: 1.3;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .status-pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            animation: statusDotPulse 1.5s infinite;
+        }
+
+        @keyframes statusDotPulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        .status-active {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border: var(--border-width) solid rgba(16, 185, 129, 0.22);
+        }
+        .status-active .status-pulse-dot {
+            background-color: var(--success);
+        }
+
+        .status-published {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border: var(--border-width) solid rgba(245, 158, 11, 0.22);
+        }
+        .status-published .status-dot {
+            background-color: var(--warning);
+        }
+
+        .status-draft {
+            background-color: var(--surface-subtle);
+            color: var(--text-muted);
+            border: var(--border-width) solid var(--border-color-strong);
+        }
+        .status-draft .status-dot {
+            background-color: var(--text-muted);
+        }
+
+        .status-ended {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border: var(--border-width) solid rgba(239, 68, 68, 0.22);
+        }
+        .status-ended .status-dot {
+            background-color: var(--danger);
+        }
+
+        .btn-activate-premium {
+            background: var(--primary-gradient);
+            color: #ffffff !important;
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 12px;
+            min-height: var(--control-height-sm);
+            padding: 0 var(--space-3);
+            border-radius: var(--radius-pill);
+            border: none;
+            box-shadow: 0 4px 12px rgba(255, 107, 0, 0.22);
+            transition: var(--transition-smooth);
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-activate-premium:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(255, 107, 0, 0.32);
+        }
+
+        .timer-badge-premium {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border: var(--border-width) solid var(--primary-border);
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            min-height: var(--control-height-sm);
+            padding: 0 var(--space-3);
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.08); }
+        }
+        .animate-pulse {
+            animation: pulse 1.5s infinite ease-in-out;
+            display: inline-block;
+        }
+
+        @media (max-width: 1199.98px) {
+            .summary-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .header-date-pill {
+                font-size: 12px;
+            }
+            .dashboard-search-wrap {
+                max-width: 100%;
+                flex-basis: 100%;
+            }
+            .filter-tab-group {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Include Sidebar Fragment -->
+    <div th:replace="~{admin/fragments :: sidebar('dashboard')}"></div>
+
+    <main class="main-content">
+        <!-- Top Sticky Header Area -->
+        <header class="page-header pb-4 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div>
+                <h1 class="page-title mb-1" th:text="'Welcome back, ' + ${adminName} + '! 👋'">Welcome back, superadmin! 👋</h1>
+                <p class="text-meta mb-0">
+                    Here's what's happening with your exam system today.
+                </p>
+            </div>
+            
+            <div class="page-header-actions gap-3">
+                <!-- Date Widget -->
+                <div class="header-date-pill">
+                    <i class="bi bi-calendar3 text-muted"></i>
+                    <span id="current-date">Friday, June 5, 2026</span>
+                </div>
+                
+                <!-- Notification Bell Badge Dropdown -->
+                <div class="dropdown">
+                    <button class="btn notif-dropdown-btn position-relative dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                        <i class="bi bi-bell-fill"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-flex align-items-center justify-content-center" style="min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px;" th:text="${#lists.size(notifications)}">0</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow p-3 mt-2 notif-dropdown-menu">
+                        <h6 class="dropdown-header font-outfit fw-bold ps-0 mb-2" style="font-size: 14px; color: var(--text-primary);">🔔 Recent System Alerts</h6>
+                        <div class="d-flex flex-column gap-2" style="max-height: 280px; overflow-y: auto;">
+                            <li th:if="${#lists.isEmpty(notifications)}" class="text-center py-3 text-muted">No new alerts</li>
+                            <li th:each="notif : ${notifications}" class="p-2 rounded-3 border d-flex align-items-start gap-2" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <i class="bi fs-5 text-primary flex-shrink-0" th:classappend="${notif.icon}"></i>
+                                <div class="min-w-0">
+                                    <span class="fw-bold d-block" style="font-size: 12px; color: var(--text-primary);" th:text="${notif.message}">Alert title</span>
+                                    <span class="d-block text-secondary small" style="font-size: 11px;" th:text="${notif.details}">Alert details</span>
+                                    <span class="text-meta d-block mt-1" style="font-size: 10px;" th:text="${notif.timeAgo}">2h ago</span>
+                                </div>
+                            </li>
+                        </div>
+                    </ul>
+                </div>
+                
+                <!-- Export Report Button -->
+                <a th:href="@{/admin/results}" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                    <span>Export Report</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Live Exam HUD (Heads-Up Display) -->
+        <div id="live-exam-hud" class="card p-4 mb-4" style="display: none;">
+            <!-- Active State -->
+            <div id="hud-active-state" class="d-none">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="status-badge-premium status-active"><span class="status-pulse-dot" style="width: 5px; height: 5px;"></span> LIVE EXAM MONITORING</span>
+                        <span class="fw-bold" style="font-size: 15px; color: var(--primary);" id="hud-subject-name">Subject</span>
+                        <span class="status-badge status-badge-neutral" style="font-size: 11px;" id="hud-course-sem">Course - Sem</span>
+                    </div>
+                    <!-- Digital Clock Count-down -->
+                    <div class="hud-clock-pill">
+                        <i class="bi bi-clock-history animate-pulse"></i>
+                        <span id="hud-timer-text">--:--:--</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar & Count -->
+                <div class="row align-items-center g-3">
+                    <div class="col-sm-4 col-lg-3">
+                        <span class="label-custom d-block mb-1" style="font-size: 10px;">Submission Progress</span>
+                        <h4 class="font-outfit fw-bold mb-0 tabular-nums" style="font-size: 18px; color: var(--text-primary);" id="hud-submission-ratio">0 / 0 Students</h4>
+                    </div>
+                    <div class="col-sm-8 col-lg-9">
+                        <div class="progress rounded-pill" style="height: 10px; background-color: var(--surface-subtle); overflow: hidden; border: var(--border-width) solid var(--border-color);">
+                            <div id="hud-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success rounded-pill" role="progressbar" style="width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Standby State (Default) -->
+            <div id="hud-standby-state" class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="icon-box-saas" style="width: 38px; height: 38px; background-color: var(--surface-subtle); color: var(--text-muted);">
+                        <i class="bi bi-activity fs-5"></i>
+                    </div>
+                    <div>
+                        <span class="fw-bold d-block" style="font-size: 14px; color: var(--text-primary);">System Standby</span>
+                        <span class="text-meta">No active exams currently running. Proctoring services standby.</span>
+                    </div>
+                </div>
+                <span class="status-badge status-badge-neutral"><i class="bi bi-shield-check text-success"></i> Proctor Ready</span>
+            </div>
+        </div>
+
+        <!-- Stats Grid (Orange, Green, Amber, Purple) -->
+        <div th:if="${param.error != null}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${param.error[0]}">An error occurred.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div class="row g-4 mb-4 card-equal-row">
+            <!-- Total Papers -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-orange">
+                    <div class="d-flex align-items-start justify-content-between gap-3">
+                        <div class="icon-box-saas" style="background-color: var(--primary-light); color: var(--primary);">
+                            <i class="bi bi-file-earmark-text-fill fs-5"></i>
+                        </div>
+                        <div class="text-end min-w-0">
+                            <span class="stat-label d-block">Total Papers</span>
+                            <h3 class="stat-value mt-1" th:text="${totalPapers ?: 0}">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <a th:href="@{/admin/upload-paper}" class="text-decoration-none fw-bold small d-flex align-items-center justify-content-between" style="color: var(--primary);">
+                            <span>Exam papers uploaded</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Total Submissions -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-green">
+                    <div class="d-flex align-items-start justify-content-between gap-3">
+                        <div class="icon-box-saas" style="background-color: var(--success-bg); color: var(--success);">
+                            <i class="bi bi-clipboard2-check-fill fs-5"></i>
+                        </div>
+                        <div class="text-end min-w-0">
+                            <span class="stat-label d-block">Total Submissions</span>
+                            <h3 class="stat-value mt-1" th:text="${totalSubmissions ?: 0}">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <a th:href="@{/admin/submissions}" class="text-decoration-none fw-bold small d-flex align-items-center justify-content-between" style="color: var(--success-text);">
+                            <span>Student responses submitted</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pending Evaluation -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-amber">
+                    <div class="d-flex align-items-start justify-content-between gap-3">
+                        <div class="icon-box-saas" style="background-color: var(--warning-bg); color: var(--warning);">
+                            <i class="bi bi-clock-fill fs-5"></i>
+                        </div>
+                        <div class="text-end min-w-0">
+                            <span class="stat-label d-block">Pending Evaluation</span>
+                            <h3 class="stat-value mt-1" th:text="${pendingEvaluations ?: 0}">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <a th:href="@{/admin/submissions}" class="text-decoration-none fw-bold small d-flex align-items-center justify-content-between" style="color: var(--warning-text);">
+                            <span th:text="${pendingEvaluations > 0 ? 'Awaiting grading' : 'All clear'}">All clear</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Total Students -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-purple">
+                    <div class="d-flex align-items-start justify-content-between gap-3">
+                        <div class="icon-box-saas bg-purple-subtle">
+                            <i class="bi bi-people-fill fs-5"></i>
+                        </div>
+                        <div class="text-end min-w-0">
+                            <span class="stat-label d-block">Total Students</span>
+                            <h3 class="stat-value mt-1" th:text="${totalStudentsCount ?: 0}">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <a th:href="@{/admin/students}" class="text-decoration-none fw-bold small d-flex align-items-center justify-content-between text-purple">
+                            <span>Manage students</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Row: Equal-height Attempt Summary + Quick Actions -->
+        <div class="row g-4 mb-4 card-equal-row">
+            <!-- Left Column: Attempt & Results Summary -->
+            <div class="col-lg-7">
+                <div class="admin-card">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+                        <h4 class="card-title-custom mb-0">Exam Attempt & Results Summary</h4>
+                        <a th:href="@{/admin/results}" class="text-decoration-none fw-bold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
+                            <span>View Details</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="summary-grid">
+                        <!-- Block 1: Passed -->
+                        <div class="summary-tile">
+                            <div class="summary-tile-icon" style="background-color: var(--success-bg); color: var(--success-text);">
+                                <i class="bi bi-check-circle-fill fs-5"></i>
+                            </div>
+                            <span class="stat-label d-block mb-1" style="font-size: 10px;">Passed</span>
+                            <h4 class="font-outfit fw-bold mb-0 tabular-nums" style="font-size: 22px; color: var(--success-text);" th:text="${passedCount ?: 0}">12</h4>
+                        </div>
+                        
+                        <!-- Block 2: Failed -->
+                        <div class="summary-tile">
+                            <div class="summary-tile-icon" style="background-color: var(--danger-bg); color: var(--danger-text);">
+                                <i class="bi bi-x-circle-fill fs-5"></i>
+                            </div>
+                            <span class="stat-label d-block mb-1" style="font-size: 10px;">Failed</span>
+                            <h4 class="font-outfit fw-bold mb-0 tabular-nums" style="font-size: 22px; color: var(--danger-text);" th:text="${failedCount ?: 0}">0</h4>
+                        </div>
+                        
+                        <!-- Block 3: Terminated -->
+                        <div class="summary-tile">
+                            <div class="summary-tile-icon" style="background-color: var(--warning-bg); color: var(--warning-text);">
+                                <i class="bi bi-exclamation-circle-fill fs-5"></i>
+                            </div>
+                            <span class="stat-label d-block mb-1" style="font-size: 10px;">Terminated</span>
+                            <h4 class="font-outfit fw-bold mb-0 tabular-nums" style="font-size: 22px; color: var(--warning-text);" th:text="${terminatedCount ?: 0}">0</h4>
+                        </div>
+                        
+                        <!-- Block 4: Blocked -->
+                        <div class="summary-tile">
+                            <div class="summary-tile-icon bg-purple-subtle">
+                                <i class="bi bi-slash-circle-fill fs-5"></i>
+                            </div>
+                            <span class="stat-label d-block mb-1" style="font-size: 10px;">Blocked</span>
+                            <h4 class="font-outfit fw-bold mb-0 tabular-nums text-purple" style="font-size: 22px;" th:text="${disqualifiedCount ?: 0}">0</h4>
+                        </div>
+                        
+                        <!-- Block 5: Absent -->
+                        <div class="summary-tile">
+                            <div class="summary-tile-icon" style="background-color: var(--surface-subtle); color: var(--text-muted);">
+                                <i class="bi bi-person-x-fill fs-5"></i>
+                            </div>
+                            <span class="stat-label d-block mb-1" style="font-size: 10px;">Absent</span>
+                            <h4 class="font-outfit fw-bold mb-0 tabular-nums text-muted" style="font-size: 22px;" th:text="${absentCount ?: 0}">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column: Quick Actions -->
+            <div class="col-lg-5">
+                <div class="admin-card">
+                    <h4 class="card-title-custom mb-4">Quick Actions</h4>
+                    <div class="row g-3 flex-grow-1">
+                        <!-- Action 1: Upload Paper -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/upload-paper}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-cloud-arrow-up-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">Upload Paper</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Add new exam paper</p>
+                            </a>
+                        </div>
+                        
+                        <!-- Action 2: Review Submissions -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/submissions}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-clipboard2-check-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">Review Submissions</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Evaluate responses</p>
+                            </a>
+                        </div>
+                        
+                        <!-- Action 3: View Results -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/results}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-bar-chart-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">View Results</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Analyze performance</p>
+                            </a>
+                        </div>
+                        
+                        <!-- Action 4: Manage Students -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/students}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-people-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">Manage Students</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Add or manage students</p>
+                            </a>
+                        </div>
+                        
+                        <!-- Action 5: Generate Report -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/results}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-file-earmark-bar-graph-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">Generate Report</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Download reports</p>
+                            </a>
+                        </div>
+                        
+                        <!-- Action 6: System Settings -->
+                        <div class="col-12 col-sm-6">
+                            <a th:href="@{/admin/settings}" class="text-decoration-none d-flex flex-column justify-content-center p-3 border rounded-3 h-100 text-secondary hover-action" style="border-color: var(--border-color) !important; background-color: var(--bg-canvas);">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 34px; height: 34px; background-color: var(--primary-light); color: var(--primary);">
+                                    <i class="bi bi-gear-fill fs-5"></i>
+                                </div>
+                                <h5 class="fw-bold mb-1" style="font-size: 13px; color: var(--text-primary);">System Settings</h5>
+                                <p class="mb-0 text-meta" style="font-size: 11px;">Configure system</p>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks & Instant Import Row -->
+        <div class="row g-4 card-equal-row" style="margin-bottom: var(--space-7);">
+            <!-- Left: Today's Tasks -->
+            <div class="col-lg-7">
+                <div class="admin-card">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <h4 class="card-title-custom mb-0">Today's Tasks</h4>
+                        <span class="status-badge status-badge-primary" th:text="${#lists.size(todayTasks)} + ' Tasks'">0 Tasks</span>
+                    </div>
+                    <div class="d-flex flex-column gap-2 flex-grow-1" id="today-tasks-list">
+                        <!-- Empty State -->
+                        <div th:if="${#lists.isEmpty(todayTasks)}" class="text-center py-4 text-muted my-auto">
+                            <i class="bi bi-check2-all text-success fs-2 d-block mb-1"></i>
+                            <p class="mb-0 small">No tasks scheduled for today!</p>
+                        </div>
+                        <!-- Task checklist -->
+                        <div th:each="task : ${todayTasks}" class="d-flex flex-wrap align-items-center justify-content-between gap-2 task-row hover-action">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <div class="form-check mb-0 flex-shrink-0">
+                                    <input class="form-check-input task-complete-checkbox" type="checkbox" th:attr="data-task-id=${task.id}" th:checked="${task.status == 'Completed'}" style="cursor: pointer; width: 1.15em; height: 1.15em;">
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="fw-bold d-block" th:classappend="${task.status == 'Completed'} ? 'text-decoration-line-through text-muted' : ''" th:text="${task.title}" style="font-size: 13.5px; color: var(--text-primary);">Task Title</span>
+                                    <span class="text-meta d-block" style="font-size: 11px;" th:text="'Assigned to: ' + ${task.assignedTo} + ' | Created by: ' + ${task.createdBy}">Assigned by Super Admin</span>
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill px-3 py-1 font-outfit flex-shrink-0" 
+                                  th:classappend="${task.priority == 'HIGH' ? 'bg-danger' : (task.priority == 'MEDIUM' ? 'bg-warning text-dark' : 'bg-success')}" 
+                                  th:text="${task.priority}">Priority</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Instant Import Center -->
+            <div class="col-lg-5">
+                <div class="admin-card">
+                    <h4 class="card-title-custom mb-3">Instant Import Center</h4>
+                    <div id="drag-drop-zone" class="drag-drop-zone text-center">
+                        <i class="bi bi-cloud-arrow-up-fill text-primary fs-2 mb-2 d-inline-block" style="transition: var(--transition-smooth);" id="drag-drop-icon"></i>
+                        <h5 class="fw-bold mb-1" style="font-size: 14px; color: var(--text-primary);">Drag & drop exam paper here</h5>
+                        <p class="text-meta mb-0" style="font-size: 11.5px;">Supports PDF or Word documents</p>
+                        <input type="file" id="instant-upload-input" class="d-none" accept=".pdf,.doc,.docx,.txt">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Papers & Exam Status (Bottom Table) -->
+        <div class="d-flex flex-column gap-1 mb-3">
+            <h3 class="section-heading mb-0">
+                <i class="bi bi-file-earmark-check-fill text-primary me-2"></i>Exam Control Center
+            </h3>
+            <p class="text-meta mb-0">Manage uploaded exam papers, activate testing sessions, and monitor active timers in real time.</p>
+        </div>
+
+        <!-- Interactive Filtering controls -->
+        <div class="dashboard-filter-bar">
+            <!-- Search Bar -->
+            <div class="dashboard-search-wrap">
+                <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                <input type="text" id="paper-search-input" class="form-control" placeholder="Search exams by subject or course...">
+            </div>
+            <!-- Tabs -->
+            <div class="filter-tab-group">
+                <button class="btn btn-sm active filter-tab-btn" data-filter="all">All</button>
+                <button class="btn btn-sm filter-tab-btn" data-filter="active">Active</button>
+                <button class="btn btn-sm filter-tab-btn" data-filter="published">Published</button>
+                <button class="btn btn-sm filter-tab-btn" data-filter="draft">Draft</button>
+                <button class="btn btn-sm filter-tab-btn" data-filter="ended">Ended</button>
+            </div>
+        </div>
+
+        <div class="saas-table-card mb-4">
+            <div class="table-responsive">
+                <table class="table align-middle saas-table">
+                    <thead>
+                        <tr>
+                            <th>Subject / Exam Details</th>
+                            <th>Course & Semester</th>
+                            <th>Eligible Students</th>
+                            <th>Attempts</th>
+                            <th>Uploaded At</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-secondary" id="papers-table-body">
+                        <tr th:each="p : ${papers}" class="paper-row" th:attr="data-status=${#strings.toLowerCase(p.examStatus)}, data-subject=${#strings.toLowerCase(p.subject)}, data-course=${#strings.toLowerCase(p.course)}">
+                            <td class="fw-bold" style="color: var(--text-primary);">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; background-color: var(--primary-light); color: var(--primary);">
+                                        <i class="bi bi-file-earmark-text-fill fs-5"></i>
+                                    </div>
+                                    <div class="d-flex flex-column">
+                                        <span th:text="${p.subject}" style="font-size: 14px;">Subject</span>
+                                        <span class="text-meta fw-normal mt-1" style="font-size: 11px;" th:text="${p.totalMarks != null ? p.totalMarks + ' Marks' : '100 Marks'}">100 Marks</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="d-flex flex-column">
+                                    <span class="fw-bold" style="color: var(--text-primary); font-size: 13.5px;" th:text="${p.course}">B.Tech</span>
+                                    <span class="text-muted" style="font-size: 11.5px; font-weight: 600;" th:text="'Sem ' + ${p.semester}">Sem 1</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="paper-count-pill" style="background-color: var(--info-bg); color: var(--info-text); border: var(--border-width) solid rgba(59, 130, 246, 0.2);">
+                                    <i class="bi bi-people-fill"></i>
+                                    <span th:text="${eligibleStudentsMap.get(p.id)}">0</span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="paper-count-pill" style="background-color: var(--success-bg); color: var(--success-text); border: var(--border-width) solid rgba(16, 185, 129, 0.2);">
+                                    <i class="bi bi-clipboard2-check-fill"></i>
+                                    <span th:text="${attemptsMap.get(p.id)}">0</span>
+                                </span>
+                            </td>
+                            <td class="text-meta fw-semibold text-nowrap">
+                                <div class="d-flex flex-column">
+                                    <span class="fw-semibold tabular-nums" style="color: var(--text-primary); font-size: 12.5px;" th:text="${#temporals.format(p.uploadedAt, 'MMM dd, yyyy')}">Jun 05, 2026</span>
+                                    <span class="text-muted fw-normal tabular-nums" style="font-size: 11px;" th:text="${#temporals.format(p.uploadedAt, 'HH:mm')}">14:30</span>
+                                </div>
+                            </td>
+                            <td class="paper-status-cell text-nowrap" th:attr="data-paper-id=${p.id}">
+                                <span th:if="${p.examStatus == 'DRAFT'}" class="status-badge-premium status-draft"><span class="status-dot"></span> DRAFT</span>
+                                <span th:if="${p.examStatus == 'PUBLISHED'}" class="status-badge-premium status-published"><span class="status-dot"></span> PUBLISHED</span>
+                                <span th:if="${p.examStatus == 'ACTIVE'}" class="status-badge-premium status-active"><span class="status-pulse-dot"></span> ACTIVE</span>
+                                <span th:if="${p.examStatus == 'ENDED'}" class="status-badge-premium status-ended"><span class="status-dot"></span> ENDED</span>
+                            </td>
+                            <td class="text-end paper-action-cell text-nowrap" th:attr="data-paper-id=${p.id}">
+                                <!-- Show Activate Exam button ONLY if paper is DRAFT or PUBLISHED -->
+                                <a th:if="${p.examStatus == 'DRAFT' or p.examStatus == 'PUBLISHED'}" th:href="@{'/admin/paper/' + ${p.id} + '/activate'}" class="btn-activate-premium"><i class="bi bi-play-fill"></i> Activate Exam</a>
+                                
+                                <!-- Show Countdown Timer and End Exam button if ACTIVE -->
+                                <div th:if="${p.examStatus == 'ACTIVE'}" class="d-inline-flex align-items-center gap-2">
+                                    <div class="timer-badge-premium active-countdown-timer"
+                                         th:attr="data-paper-id=${p.id}, data-activation-time=${p.activationTime}, data-duration=${p.examDuration}">
+                                        <i class="bi bi-stopwatch animate-pulse"></i>
+                                        <span class="timer-countdown-text">--:--</span>
+                                    </div>
+                                    <a th:href="@{'/admin/paper/' + ${p.id} + '/end-dashboard'}" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3"><i class="bi bi-stop-fill"></i> End Exam</a>
+                                </div>
+
+                                <!-- Show Ended label if ENDED -->
+                                <span th:if="${p.examStatus == 'ENDED'}" class="fw-bold small d-inline-flex align-items-center gap-1" style="color: var(--danger-text);"><i class="bi bi-check-circle-fill"></i> Ended</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${papers == null or papers.isEmpty()}" id="no-papers-row">
+                            <td colspan="7" class="py-5 text-center text-muted">
+                                <div class="py-3">
+                                    <i class="bi bi-file-earmark-x fs-1 text-secondary opacity-50 d-block mb-2"></i>
+                                    <span>No question papers uploaded yet.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- Client-side "No Results Found" row -->
+                        <tr id="no-search-results-row" style="display: none;">
+                            <td colspan="7" class="py-5 text-center text-muted">
+                                <div class="py-3">
+                                    <i class="bi bi-search fs-1 text-secondary opacity-50 d-block mb-2"></i>
+                                    <span>No exams matching search filter found.</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set dynamic date in header
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateEl = document.getElementById('current-date');
+            if (dateEl) {
+                dateEl.textContent = new Date().toLocaleDateString('en-US', options);
+            }
+
+            // Live Exam HUD Initialization
+            let firstActivePaperId = null;
+            const activeRows = document.querySelectorAll('.paper-row[data-status="active"]');
+            const hudActiveState = document.getElementById('hud-active-state');
+            const hudStandbyState = document.getElementById('hud-standby-state');
+            const liveExamHud = document.getElementById('live-exam-hud');
+
+            if (liveExamHud) {
+                // Ensure HUD container is visible
+                liveExamHud.style.display = 'block';
+
+                if (activeRows.length > 0) {
+                    const firstActive = activeRows[0];
+                    const statusCell = firstActive.querySelector('.paper-status-cell');
+                    firstActivePaperId = statusCell ? statusCell.getAttribute('data-paper-id') : null;
+
+                    // Extract text content cleanly
+                    const subjectSpan = firstActive.querySelector('td:nth-child(1) span');
+                    const subject = subjectSpan ? subjectSpan.textContent : 'Exam';
+                    
+                    const courseSpan = firstActive.querySelector('td:nth-child(2) span.fw-bold');
+                    const course = courseSpan ? courseSpan.textContent : '';
+                    
+                    const semSpan = firstActive.querySelector('td:nth-child(2) span.text-muted');
+                    const semester = semSpan ? semSpan.textContent : '';
+
+                    const eligibleSpan = firstActive.querySelector('td:nth-child(3) span span');
+                    const eligibleCount = eligibleSpan ? parseInt(eligibleSpan.textContent) || 0 : 0;
+                    
+                    const attemptsSpan = firstActive.querySelector('td:nth-child(4) span span');
+                    const attemptsCount = attemptsSpan ? parseInt(attemptsSpan.textContent) || 0 : 0;
+
+                    // Update HUD texts
+                    document.getElementById('hud-subject-name').textContent = subject;
+                    document.getElementById('hud-course-sem').textContent = `${course} - ${semester}`;
+                    document.getElementById('hud-submission-ratio').textContent = `${attemptsCount} / ${eligibleCount} Students`;
+
+                    const progressPercent = eligibleCount > 0 ? Math.round((attemptsCount / eligibleCount) * 100) : 0;
+                    const progressBar = document.getElementById('hud-progress-bar');
+                    if (progressBar) {
+                        progressBar.style.width = `${progressPercent}%`;
+                        progressBar.setAttribute('aria-valuenow', progressPercent);
+                    }
+
+                    // Show active, hide standby
+                    if (hudActiveState) hudActiveState.classList.remove('d-none');
+                    if (hudStandbyState) hudStandbyState.classList.add('d-none');
+                } else {
+                    // Show standby, hide active
+                    if (hudActiveState) hudActiveState.classList.add('d-none');
+                    if (hudStandbyState) hudStandbyState.classList.remove('d-none');
+                }
+            }
+
+            // Real-Time Countdown Timer Engine for Active Exams
+            const activeTimers = document.querySelectorAll('.active-countdown-timer');
+            
+            activeTimers.forEach(timer => {
+                const paperId = timer.getAttribute('data-paper-id');
+                const activationTimeStr = timer.getAttribute('data-activation-time');
+                const durationMinutes = parseInt(timer.getAttribute('data-duration')) || 0;
+                const textSpan = timer.querySelector('.timer-countdown-text');
+                const icon = timer.querySelector('i');
+
+                if (!activationTimeStr || durationMinutes <= 0) {
+                    textSpan.textContent = "Expired";
+                    return;
+                }
+
+                const startTime = new Date(activationTimeStr).getTime();
+                const durationMs = durationMinutes * 60 * 1000;
+                const endTime = startTime + durationMs;
+
+                function updateCountdown() {
+                    const now = new Date().getTime();
+                    const remainingMs = endTime - now;
+
+                    if (remainingMs <= 0) {
+                        textSpan.textContent = "00m 00s";
+                        timer.className = "d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border text-danger bg-danger bg-opacity-10 border-danger border-opacity-20";
+                        if (icon) {
+                            icon.className = "bi bi-stopwatch-fill text-danger";
+                        }
+                        
+                        // Auto-terminate the exam on server asynchronously
+                        fetch(`/admin/paper/${paperId}/end`)
+                            .then(response => response.text())
+                            .then(data => {
+                                console.log(`Paper ${paperId} automatically terminated:`, data);
+                            })
+                            .catch(err => console.error("Error auto-terminating paper:", err));
+
+                        // Change Action column to Ended label
+                        const actionCell = document.querySelector(`.paper-action-cell[data-paper-id="${paperId}"]`);
+                        if (actionCell) {
+                            actionCell.innerHTML = `<span class="text-danger fw-bold small d-inline-flex align-items-center gap-1"><i class="bi bi-check-circle-fill"></i> Ended</span>`;
+                        }
+
+                        // Change Status badge to ENDED (Red)
+                        const statusCell = document.querySelector(`.paper-status-cell[data-paper-id="${paperId}"]`);
+                        if (statusCell) {
+                            statusCell.innerHTML = `<span class="status-badge-premium status-ended"><span class="status-dot"></span> ENDED</span>`;
+                        }
+
+                        // Switch HUD state to standby if it was the active paper
+                        if (paperId === firstActivePaperId) {
+                            if (hudActiveState) hudActiveState.classList.add('d-none');
+                            if (hudStandbyState) hudStandbyState.classList.remove('d-none');
+                        }
+
+                        if (timerInterval) clearInterval(timerInterval);
+                        return;
+                    }
+
+                    const totalSecs = Math.floor(remainingMs / 1000);
+                    const hours = Math.floor(totalSecs / 3600);
+                    const mins = Math.floor((totalSecs % 3600) / 60);
+                    const secs = totalSecs % 60;
+
+                    let displayStr = "";
+                    if (hours > 0) {
+                        displayStr += `${hours}h ${mins}m ${secs}s`;
+                    } else {
+                        displayStr += `${mins}m ${secs}s`;
+                    }
+
+                    textSpan.textContent = displayStr;
+
+                    // Update HUD clock string in real-time
+                    if (paperId === firstActivePaperId) {
+                        const hudTimerText = document.getElementById('hud-timer-text');
+                        if (hudTimerText) {
+                            hudTimerText.textContent = displayStr;
+                        }
+                    }
+
+                    // Urgent Warning: Less than 5 minutes remaining
+                    if (remainingMs < 5 * 60 * 1000) {
+                        timer.className = "timer-badge-premium d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border text-danger bg-danger bg-opacity-10 border-danger border-opacity-20";
+                        if (icon) icon.className = "bi bi-stopwatch animate-pulse text-danger";
+                    }
+                }
+
+                // Declare timerInterval before initial run to avoid TDZ ReferenceError if already expired
+                let timerInterval = null;
+                updateCountdown();
+                // Tick every second
+                timerInterval = setInterval(updateCountdown, 1000);
+            });
+
+            // Search and Status Filtering for Exam Control Center
+            const searchInput = document.getElementById('paper-search-input');
+            const filterTabs = document.querySelectorAll('.filter-tab-btn');
+            const paperRows = document.querySelectorAll('.paper-row');
+            const noSearchResultsRow = document.getElementById('no-search-results-row');
+
+            let currentFilter = 'all';
+            let searchQuery = '';
+
+            function applyFilters() {
+                let visibleCount = 0;
+                
+                paperRows.forEach(row => {
+                    const status = row.getAttribute('data-status') || '';
+                    const subject = row.getAttribute('data-subject') || '';
+                    const course = row.getAttribute('data-course') || '';
+
+                    const matchesFilter = (currentFilter === 'all' || status === currentFilter);
+                    const matchesSearch = (subject.includes(searchQuery) || course.includes(searchQuery));
+
+                    if (matchesFilter && matchesSearch) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                if (noSearchResultsRow) {
+                    if (paperRows.length > 0 && visibleCount === 0) {
+                        noSearchResultsRow.style.display = '';
+                    } else {
+                        noSearchResultsRow.style.display = 'none';
+                    }
+                }
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', function(e) {
+                    searchQuery = e.target.value.toLowerCase().trim();
+                    applyFilters();
+                });
+            }
+
+            filterTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    filterTabs.forEach(t => {
+                        t.classList.remove('active');
+                        t.classList.add('text-muted');
+                    });
+                    this.classList.add('active');
+                    this.classList.remove('text-muted');
+                    currentFilter = this.getAttribute('data-filter');
+                    applyFilters();
+                });
+            });
+
+            // Drag and Drop Zone Engine
+            const dragZone = document.getElementById('drag-drop-zone');
+            const fileInput = document.getElementById('instant-upload-input');
+            const modalFileInput = document.getElementById('modal-file-input');
+            const droppedFileName = document.getElementById('dropped-file-name');
+            const droppedFileSize = document.getElementById('dropped-file-size');
+            const modalEl = document.getElementById('uploadDetailsModal');
+            let bootstrapModal = null;
+
+            if (modalEl) {
+                bootstrapModal = new bootstrap.Modal(modalEl);
+            }
+
+            if (dragZone && fileInput) {
+                dragZone.addEventListener('click', () => {
+                    fileInput.click();
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        handleSelectedFile(e.target.files[0]);
+                    }
+                });
+
+                // Highlight drag area on hover
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dragZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dragZone.style.borderColor = 'var(--success)';
+                        dragZone.style.backgroundColor = 'rgba(16, 185, 129, 0.04)';
+                        const icon = document.getElementById('drag-drop-icon');
+                        if (icon) icon.style.transform = 'translateY(-5px) scale(1.1)';
+                    }, false);
+                });
+
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dragZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dragZone.style.borderColor = 'var(--primary)';
+                        dragZone.style.backgroundColor = 'var(--bg-canvas)';
+                        const icon = document.getElementById('drag-drop-icon');
+                        if (icon) icon.style.transform = '';
+                    }, false);
+                });
+
+                dragZone.addEventListener('drop', (e) => {
+                    const dt = e.dataTransfer;
+                    const files = dt.files;
+                    if (files.length > 0) {
+                        handleSelectedFile(files[0]);
+                    }
+                });
+            }
+
+            function handleSelectedFile(file) {
+                if (!file) return;
+                
+                if (droppedFileName) droppedFileName.textContent = file.name;
+                if (droppedFileSize) {
+                    const sizeKB = (file.size / 1024).toFixed(1);
+                    droppedFileSize.textContent = `${sizeKB} KB`;
+                }
+
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                if (modalFileInput) {
+                    modalFileInput.files = dataTransfer.files;
+                }
+
+                if (bootstrapModal) {
+                    bootstrapModal.show();
+                }
+            }
+
+            // Handle task checkboxes check/uncheck AJAX
+            document.querySelectorAll('.task-complete-checkbox').forEach(chk => {
+                chk.addEventListener('change', function() {
+                    const taskId = this.getAttribute('data-task-id');
+                    const label = this.closest('.hover-action').querySelector('span.fw-bold');
+                    
+                    const params = new URLSearchParams();
+                    params.append('id', taskId);
+
+                    fetch('/admin/calendar/event/toggle-complete', {
+                        method: 'POST',
+                        body: params
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            if (data.event.status === 'Completed') {
+                                label.classList.add('text-decoration-line-through', 'text-muted');
+                            } else {
+                                label.classList.remove('text-decoration-line-through', 'text-muted');
+                            }
+                        } else {
+                            alert('Error updating task: ' + data.message);
+                            this.checked = !this.checked;
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        this.checked = !this.checked;
+                    });
+                });
+            });
+        });
+    </script>
+
+    <!-- Instant Upload Details Modal -->
+    <div class="modal fade" id="uploadDetailsModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="uploadDetailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: var(--radius-lg); border: var(--border-width) solid var(--border-color-strong); background-color: var(--card-bg); color: var(--text-secondary);">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold font-outfit" id="uploadDetailsModalLabel" style="color: var(--text-primary); font-size: 17px;"><i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>Complete Import Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-3">
+                    <form id="instant-upload-form" th:action="@{/admin/upload-paper}" method="POST" enctype="multipart/form-data">
+                        <input type="file" name="file" id="modal-file-input" class="d-none">
+                        
+                        <div class="p-3 mb-3 border rounded-3 d-flex align-items-center gap-3" style="background-color: var(--bg-canvas); border-color: var(--border-color) !important;">
+                            <i class="bi bi-file-earmark-zip-fill text-primary fs-3 flex-shrink-0"></i>
+                            <div class="min-w-0 flex-grow-1">
+                                <span class="fw-bold d-block text-truncate" id="dropped-file-name" style="font-size: 13px; color: var(--text-primary);">filename.pdf</span>
+                                <span class="text-meta" id="dropped-file-size" style="font-size: 11px;">0 KB</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="modal-subject" class="form-label label-custom mb-1">Subject Name</label>
+                            <input type="text" name="subject" id="modal-subject" class="form-control" placeholder="e.g. Mathematics 101" required>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label for="modal-course" class="form-label label-custom mb-1">Course</label>
+                                <input type="text" name="course" id="modal-course" class="form-control" placeholder="e.g. B.Tech" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="modal-semester" class="form-label label-custom mb-1">Semester</label>
+                                <input type="text" name="semester" id="modal-semester" class="form-control" placeholder="e.g. 1" required>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label for="modal-duration" class="form-label label-custom mb-1">Duration (Mins)</label>
+                                <input type="number" name="duration" id="modal-duration" class="form-control" placeholder="e.g. 120" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="modal-total-marks" class="form-label label-custom mb-1">Total Marks</label>
+                                <input type="number" step="0.5" name="totalMarks" id="modal-total-marks" class="form-control" placeholder="e.g. 100" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="modal-exam-date" class="form-label label-custom mb-1">Exam Date</label>
+                            <input type="date" name="examDate" id="modal-exam-date" class="form-control" required>
+                        </div>
+
+                        <div class="modal-footer border-top-0 px-0 pb-0 pt-3 gap-2">
+                            <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary rounded-pill"><i class="bi bi-cloud-arrow-up-fill"></i> Upload & Import</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

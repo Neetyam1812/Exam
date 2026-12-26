@@ -1,0 +1,16 @@
+{
+  "properties": [
+    {
+      "name": "exam.security.tabTermination",
+      "type": "java.lang.Boolean",
+      "description": "Enable automatic termination of an exam session when a tab switch or window blur violation occurs.",
+      "defaultValue": false
+    },
+    {
+      "name": "exam.upload.dir",
+      "type": "java.lang.String",
+      "description": "Directory path where uploaded exam paper files are stored and served under /uploads/**.",
+      "defaultValue": "C:/uploads/"
+    }
+  ]
+}

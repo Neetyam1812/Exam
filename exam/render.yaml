@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: exam-portal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: exam-db
+          property: connectionString
+      - key: THYMELEAF_CACHE
+        value: "true"
+      - key: JPA_SHOW_SQL
+        value: "false"
+      - key: JPA_DDL_AUTO
+        value: "update"
+      - key: UPLOAD_DIR
+        value: "/app/uploads"
+      - key: TAB_TERMINATION
+        value: "false"
+
+databases:
+  - name: exam-db
+    databaseName: exam_db
+    user: exam_user
+    plan: free

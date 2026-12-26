@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Extracted Questions - Admin Dashboard</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        /* Standalone page mirroring fragments.html canonical design-system tokens */
+        :root {
+            color-scheme: light;
+
+            --primary: #ff6b00;
+            --primary-hover: #ea580c;
+            --primary-light: rgba(255, 107, 0, 0.08);
+            --primary-border: rgba(255, 107, 0, 0.24);
+            --primary-gradient: linear-gradient(135deg, #ff8a3d 0%, #ff6b00 100%);
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.12);
+            --success-text: #047857;
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.12);
+            --warning-text: #b45309;
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.12);
+            --danger-text: #b91c1c;
+
+            --space-1: 4px;
+            --space-2: 8px;
+            --space-3: 12px;
+            --space-4: 16px;
+            --space-5: 20px;
+            --space-6: 24px;
+            --space-7: 32px;
+            --space-8: 40px;
+
+            --control-height: 42px;
+            --control-height-sm: 34px;
+            --border-width: 1px;
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-pill: 9999px;
+
+            --font-display: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+
+            --bg-canvas: #f8fafc;
+            --card-bg: #ffffff;
+            --surface-subtle: #f1f5f9;
+            --input-bg: #ffffff;
+            --input-border: rgba(15, 23, 42, 0.14);
+            --border-color: rgba(15, 23, 42, 0.08);
+            --border-color-strong: rgba(15, 23, 42, 0.14);
+            --text-primary: #111827;
+            --text-main: var(--text-primary);
+            --text-secondary: #374151;
+            --text-muted: #6b7280;
+
+            --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+            --card-shadow-hover: 0 6px 20px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+            --focus-ring: 0 0 0 3px rgba(255, 107, 0, 0.16);
+            --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html.dark-theme,
+        body.dark-theme {
+            color-scheme: dark;
+
+            --bg-canvas: #090d16;
+            --card-bg: #111827;
+            --surface-subtle: #161f31;
+            --input-bg: #0b1220;
+            --input-border: rgba(255, 255, 255, 0.14);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-color-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #f9fafb;
+            --text-main: var(--text-primary);
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --success-text: #34d399;
+            --warning-text: #fbbf24;
+            --danger-text: #f87171;
+            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), 0 8px 24px rgba(0, 0, 0, 0.2);
+            --card-shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.25);
+            --focus-ring: 0 0 0 3px rgba(255, 107, 0, 0.26);
+        }
+
+        html.dark-theme {
+            background-color: var(--bg-canvas);
+        }
+
+        body, .question-card, .section-header, .form-select, .form-control, .sticky-top-bar {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-canvas);
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: clip;
+        }
+
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .bg-primary-subtle {
+            background-color: var(--primary-light) !important;
+            color: var(--primary) !important;
+        }
+
+        .border-primary-subtle {
+            border-color: var(--primary-border) !important;
+        }
+
+        /* Sticky Header */
+        .sticky-top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: var(--border-width) solid var(--border-color);
+            padding: var(--space-4) var(--space-6);
+            box-shadow: var(--card-shadow);
+            margin-bottom: var(--space-6);
+            gap: var(--space-4);
+            flex-wrap: wrap;
+        }
+
+        html.dark-theme .sticky-top-bar,
+        body.dark-theme .sticky-top-bar {
+            background: rgba(17, 24, 39, 0.94);
+            border-bottom-color: var(--border-color);
+        }
+
+        .header-title-box h4 {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            line-height: 1.25;
+            color: var(--text-main);
+        }
+
+        .sticky-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        /* Editor Cards */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: var(--space-5);
+            margin-bottom: var(--space-4);
+            border: var(--border-width) solid var(--border-color);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition-smooth);
+            position: relative;
+            border-left: 4px solid var(--success);
+        }
+
+        .question-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            border-color: var(--border-color-strong);
+            border-left-color: var(--success);
+        }
+
+        /* Invalid State Card color shift */
+        .question-card.invalid-question {
+            border-left-color: var(--danger);
+            background-color: var(--danger-bg);
+        }
+
+        .question-card.invalid-question:hover {
+            border-left-color: var(--danger);
+        }
+
+        /* Section Accordions */
+        .section-container {
+            margin-bottom: var(--space-6);
+        }
+
+        .section-header {
+            font-family: var(--font-display);
+            background: var(--card-bg);
+            border: var(--border-width) solid var(--border-color);
+            padding: var(--space-4) var(--space-5);
+            border-radius: var(--radius-lg);
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text-main);
+            cursor: pointer;
+            margin-bottom: var(--space-4);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-3);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition-smooth);
+        }
+
+        .section-header:hover {
+            border-color: var(--primary-border);
+            background-color: var(--surface-subtle);
+        }
+
+        .section-header > span {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2);
+        }
+
+        /* Labels & Inputs */
+        .form-label {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.65px;
+            margin-bottom: var(--space-2);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: var(--control-height);
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            border-radius: var(--radius-md);
+            border: var(--border-width) solid var(--input-border);
+            font-size: 13.5px;
+            font-weight: 500;
+            padding: 0 var(--space-3);
+            transition: var(--transition-smooth);
+        }
+
+        .form-select {
+            padding-right: 36px;
+        }
+
+        textarea.form-control {
+            min-height: 88px;
+            padding: var(--space-3);
+            line-height: 1.5;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: var(--focus-ring);
+            outline: none;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+        }
+
+        .form-control:disabled,
+        .form-select:disabled {
+            background-color: var(--surface-subtle);
+            color: var(--text-muted);
+            border-color: var(--border-color);
+            opacity: 0.85;
+        }
+
+        .form-select option {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+        }
+
+        html.dark-theme .form-select,
+        body.dark-theme .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23cbd5e1' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+
+        /* Action Buttons */
+        .btn-custom-action {
+            font-family: var(--font-display);
+            min-height: var(--control-height);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            padding: 0 var(--space-4);
+            font-size: 13.5px;
+            line-height: 1.2;
+            transition: var(--transition-smooth);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+            white-space: nowrap;
+        }
+
+        .btn-outline-primary {
+            color: var(--primary);
+            border-color: var(--primary-border);
+        }
+
+        .btn-outline-primary:hover,
+        .btn-outline-primary:focus-visible {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-outline-warning {
+            color: var(--warning-text);
+            border-color: rgba(245, 158, 11, 0.45);
+        }
+
+        .btn-outline-warning:hover,
+        .btn-outline-warning:focus-visible {
+            background-color: var(--warning);
+            border-color: var(--warning);
+            color: #111827;
+        }
+
+        html.dark-theme .btn-outline-secondary,
+        body.dark-theme .btn-outline-secondary {
+            color: var(--text-secondary);
+            border-color: var(--border-color-strong);
+        }
+
+        html.dark-theme .btn-outline-secondary:hover,
+        body.dark-theme .btn-outline-secondary:hover {
+            background-color: var(--surface-subtle);
+            border-color: var(--border-color-strong);
+            color: var(--text-primary);
+        }
+
+        .btn-primary-glow {
+            background: var(--primary-gradient);
+            color: #ffffff;
+            border: var(--border-width) solid transparent;
+            box-shadow: 0 4px 12px rgba(255, 107, 0, 0.22);
+        }
+
+        .btn-primary-glow:hover,
+        .btn-primary-glow:focus-visible {
+            background: linear-gradient(135deg, var(--primary-hover) 0%, #ff8a3d 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(255, 107, 0, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-delete-card {
+            font-family: var(--font-display);
+            min-height: var(--control-height);
+            color: var(--danger-text);
+            background: var(--card-bg);
+            border: var(--border-width) solid rgba(239, 68, 68, 0.35);
+            border-radius: var(--radius-md);
+            padding: 0 var(--space-4);
+            font-weight: 600;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-delete-card:hover {
+            background: var(--danger);
+            color: #ffffff;
+            border-color: var(--danger);
+        }
+
+        .stat-badge-pill {
+            font-family: var(--font-display);
+            font-size: 12.5px;
+            padding: 6px var(--space-3);
+            border-radius: var(--radius-pill);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .stat-badge-pill.bg-primary {
+            background-color: var(--primary-light) !important;
+            color: var(--primary) !important;
+            border: var(--border-width) solid var(--primary-border);
+        }
+
+        .stat-badge-pill.bg-success {
+            background-color: var(--success-bg) !important;
+            color: var(--success-text) !important;
+            border: var(--border-width) solid rgba(16, 185, 129, 0.25);
+        }
+
+        .legend-badge {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: var(--border-width) solid var(--border-color);
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px var(--space-3);
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        /* Checkbox styling */
+        .form-check-input {
+            background-color: var(--input-bg);
+            border: 1.5px solid var(--border-color-strong);
+            transition: var(--transition-smooth);
+            cursor: pointer;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .form-check-input:focus {
+            box-shadow: var(--focus-ring);
+            border-color: var(--primary);
+        }
+
+        .bulk-select-chk {
+            width: 18px;
+            height: 18px;
+            margin-top: 0;
+        }
+
+        .optional-check-wrap {
+            min-height: var(--control-height);
+            display: flex;
+            align-items: center;
+        }
+
+        .optional-check-wrap .form-check-label {
+            color: var(--warning-text) !important;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        @media (max-width: 767.98px) {
+            .sticky-top-bar {
+                position: relative;
+                padding: var(--space-4);
+                margin-bottom: var(--space-4);
+            }
+            .sticky-actions {
+                width: 100%;
+            }
+            .sticky-actions .btn-custom-action {
+                flex: 1 1 auto;
+                min-height: var(--control-height-sm);
+                padding: 0 var(--space-3);
+                font-size: 12.5px;
+            }
+            .question-card {
+                padding: var(--space-4);
+            }
+            .section-header {
+                padding: var(--space-3) var(--space-4);
+            }
+            .btn-delete-card {
+                width: 100%;
+            }
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+    <script src="/js/canvas.js"></script>
+</head>
+<body>
+
+<form id="questionsForm" th:action="@{/admin/paper/{id}/confirm-questions(id=${paper.id})}" method="POST">
+    
+    <!-- Sticky Header -->
+    <div class="sticky-top-bar d-flex justify-content-between align-items-center">
+        <div class="header-title-box">
+            <h4 class="m-0"><i class="fas fa-layer-group me-2 text-primary"></i>Review Questions</h4>
+            <p class="text-muted small mb-0">Clean up extracted statements, structure choice configurations, and finalize marks.</p>
+        </div>
+        <div class="sticky-actions">
+            <button type="button" class="btn btn-outline-warning btn-custom-action" onclick="autoAssignMarks()"><i class="fas fa-check-circle"></i> Auto Assign Marks</button>
+            <button type="button" class="btn btn-outline-primary btn-custom-action" onclick="autoClean()"><i class="fas fa-magic"></i> Auto Clean</button>
+            <button type="button" class="btn btn-outline-danger btn-custom-action" onclick="deleteSelected()"><i class="fas fa-trash"></i> Delete Selected</button>
+            <a href="/admin/dashboard" class="btn btn-outline-secondary btn-custom-action">Cancel</a>
+            <button type="submit" class="btn btn-primary-glow btn-custom-action"><i class="fas fa-save"></i> Save Questions</button>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-primary stat-badge-pill">Paper: <span th:text="${paper.subject}"></span></span>
+                <span class="badge bg-success stat-badge-pill" id="totalCountBadge"><span th:text="${questions.size()}"></span> Questions Extracted</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="legend-badge"><i class="fas fa-circle text-success"></i> Valid</span>
+                <span class="legend-badge"><i class="fas fa-circle text-danger"></i> Needs Review</span>
+            </div>
+        </div>
+
+        <div id="questionsContainer">
+            <div id="originalQuestions" style="display:none;">
+                <div th:each="q, stat : ${questions}" class="raw-question-data"
+                     th:data-group="${q.questionGroup}"
+                     th:data-marks="${q.marks}"
+                     th:data-optional="${q.isOptional()}"
+                     th:data-pair-id="${q.pairId}"
+                     th:data-text="${q.text}">
+                </div>
+            </div>
+        </div>
+
+    </div>
+</form>
+
+<script>
+    const filterKeywords = ["instructions", "attempt all questions", "university", "subject name", "duration", "attempt any", "draw diagrams", "draw graphs", "wherever necessary", "where necessary", "wherever required", "where required"];
+    
+    document.addEventListener("DOMContentLoaded", function() {
+        const rawQuestions = document.querySelectorAll('.raw-question-data');
+        let questions = [];
+        
+        rawQuestions.forEach((el, index) => {
+            questions.push({
+                id: index,
+                group: el.getAttribute('data-group') || 'Q1',
+                marks: el.getAttribute('data-marks') || '1.0',
+                isOptional: el.getAttribute('data-optional') === 'true',
+                pairId: el.getAttribute('data-pair-id') || '',
+                text: el.getAttribute('data-text') || ''
+            });
+        });
+
+        renderGroupedQuestions(questions);
+    });
+
+    function isInvalidText(text) {
+        const lowerText = text.toLowerCase();
+        return filterKeywords.some(kw => lowerText.includes(kw));
+    }
+
+    function renderGroupedQuestions(questions) {
+        const container = document.getElementById('questionsContainer');
+        container.innerHTML = ''; 
+
+        const groups = {};
+        questions.forEach(q => {
+            if (!groups[q.group]) groups[q.group] = [];
+            groups[q.group].push(q);
+        });
+
+        const sortedGroups = Object.keys(groups).sort();
+
+        const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        sortedGroups.forEach(groupName => {
+            const sectionDiv = document.createElement('div');
+            sectionDiv.className = 'section-container';
+
+            const header = document.createElement('div');
+            header.className = 'section-header';
+            header.innerHTML = `
+                <span><i class="fas fa-layer-group text-primary me-2"></i> Section ${escHtml(groupName)} <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2 rounded-pill">${groups[groupName].length} Items</span></span>
+                <i class="fas fa-chevron-down toggle-icon text-muted"></i>
+            `;
+            header.onclick = function() {
+                const body = sectionDiv.querySelector('.section-body');
+                const icon = sectionDiv.querySelector('.toggle-icon');
+                if (body.style.display === 'none') {
+                    body.style.display = 'block';
+                    icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+                } else {
+                    body.style.display = 'none';
+                    icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                }
+            };
+            sectionDiv.appendChild(header);
+
+            const body = document.createElement('div');
+            body.className = 'section-body';
+            
+            groups[groupName].forEach((q) => {
+                const isInvalid = isInvalidText(q.text);
+                const card = document.createElement('div');
+                card.className = `question-card ${isInvalid ? 'invalid-question' : ''}`;
+                card.dataset.id = q.id;
+                const safeGroup = escHtml(q.group);
+                const hasCustomGroup = !['Q1','Q2','Q3','Q4','Q5'].includes(q.group);
+
+                card.innerHTML = `
+                    <div class="row align-items-end g-3 mb-3">
+                        <div class="col-auto">
+                            <div class="optional-check-wrap">
+                                <input class="form-check-input bulk-select-chk" type="checkbox" value="${escHtml(q.id)}">
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label">Section</label>
+                            <select class="form-select q-group">
+                                <option value="Q1" ${q.group === 'Q1' ? 'selected' : ''}>Q1</option>
+                                <option value="Q2" ${q.group === 'Q2' ? 'selected' : ''}>Q2</option>
+                                <option value="Q3" ${q.group === 'Q3' ? 'selected' : ''}>Q3</option>
+                                <option value="Q4" ${q.group === 'Q4' ? 'selected' : ''}>Q4</option>
+                                <option value="Q5" ${q.group === 'Q5' ? 'selected' : ''}>Q5</option>
+                                ${hasCustomGroup ? `<option value="${safeGroup}" selected>${safeGroup}</option>` : ''}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label">Marks</label>
+                            <input type="number" step="0.5" min="0" class="form-control q-marks" value="${escHtml(q.marks)}" required>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label">Pair ID</label>
+                            <input type="text" class="form-control q-pair-id" value="${escHtml(q.pairId || '')}" ${q.isOptional ? '' : 'disabled'} placeholder="e.g. P1">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="optional-check-wrap">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input q-optional" type="checkbox" ${q.isOptional ? 'checked' : ''} onchange="togglePairId(this)">
+                                    <label class="form-check-label ms-1">Optional (OR)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-auto ms-md-auto">
+                            <button type="button" class="btn-delete-card" onclick="deleteQuestion(this)"><i class="fas fa-trash-alt me-1"></i> Delete</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-1">
+                        <label class="form-label">Question Text ${isInvalid ? '<span class="text-danger ms-2"><i class="fas fa-exclamation-triangle"></i> Contains review keywords</span>' : ''}</label>
+                        <textarea class="form-control q-text" rows="3" required>${escHtml(q.text)}</textarea>
+                    </div>
+                `;
+                body.appendChild(card);
+            });
+
+            sectionDiv.appendChild(body);
+            container.appendChild(sectionDiv);
+        });
+        
+        updateTotalCount();
+    }
+
+    function deleteQuestion(btn) {
+        const card = btn.closest('.question-card');
+        card.style.opacity = '0';
+        setTimeout(() => {
+            card.remove();
+            updateTotalCount();
+        }, 200);
+    }
+
+    function deleteSelected() {
+        const checkboxes = document.querySelectorAll('.bulk-select-chk:checked');
+        if (checkboxes.length === 0) {
+            alert('Please select questions to delete.');
+            return;
+        }
+        if (confirm(`Are you sure you want to delete ${checkboxes.length} selected questions?`)) {
+            checkboxes.forEach(chk => {
+                chk.closest('.question-card').remove();
+            });
+            updateTotalCount();
+        }
+    }
+
+    function autoClean() {
+        let removedCount = 0;
+        const cards = document.querySelectorAll('.question-card');
+        cards.forEach(card => {
+            const text = card.querySelector('.q-text').value;
+            if (isInvalidText(text)) {
+                card.remove();
+                removedCount++;
+            }
+        });
+        updateTotalCount();
+        if (removedCount > 0) {
+            alert(`Auto Clean removed ${removedCount} instruction-type lines.`);
+        } else {
+            alert(`No invalid lines found to clean.`);
+        }
+    }
+
+    function autoAssignMarks() {
+        const marks = prompt("Enter marks to assign to ALL remaining questions:", "1.0");
+        if (marks && !isNaN(marks)) {
+            document.querySelectorAll('.q-marks').forEach(input => {
+                input.value = marks;
+            });
+        }
+    }
+
+    function updateTotalCount() {
+        const total = document.querySelectorAll('.question-card').length;
+        document.getElementById('totalCountBadge').innerHTML = `${total} Questions Extracted`;
+        
+        document.querySelectorAll('.section-container').forEach(sec => {
+            if (sec.querySelectorAll('.question-card').length === 0) {
+                sec.remove();
+            } else {
+                const badge = sec.querySelector('.section-header .badge');
+                if (badge) badge.innerText = `${sec.querySelectorAll('.question-card').length} Items`;
+            }
+        });
+    }
+
+    function togglePairId(chk) {
+        const row = chk.closest('.row');
+        const pairInput = row.querySelector('.q-pair-id');
+        pairInput.disabled = !chk.checked;
+        if (!chk.checked) pairInput.value = '';
+    }
+
+    document.getElementById('questionsForm').addEventListener('submit', function(e) {
+        document.querySelectorAll('.dynamic-input').forEach(el => el.remove());
+
+        const cards = document.querySelectorAll('.question-card');
+        let isValid = true;
+
+        if (cards.length === 0) {
+            e.preventDefault();
+            alert("No questions to save! Please extract again or add questions manually.");
+            return;
+        }
+
+        cards.forEach((card, index) => {
+            const group = card.querySelector('.q-group').value;
+            const marks = card.querySelector('.q-marks').value;
+            const optional = card.querySelector('.q-optional').checked;
+            const pairId = card.querySelector('.q-pair-id').value;
+            const text = card.querySelector('.q-text').value.trim();
+
+            if (!text || !marks) {
+                isValid = false;
+                card.style.borderLeftColor = '#f43f5e'; 
+            }
+
+            this.appendChild(createHiddenInput(`q_${index}_group`, group));
+            this.appendChild(createHiddenInput(`q_${index}_marks`, marks));
+            if (optional) {
+                this.appendChild(createHiddenInput(`q_${index}_optional`, 'on'));
+            }
+            this.appendChild(createHiddenInput(`q_${index}_pair_id`, pairId));
+            this.appendChild(createHiddenInput(`q_${index}_text`, text));
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            alert("Validation Failed! Please fill out all Question Texts and Marks before saving.");
+        }
+    });
+
+    function createHiddenInput(name, value) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        input.className = 'dynamic-input';
+        return input;
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

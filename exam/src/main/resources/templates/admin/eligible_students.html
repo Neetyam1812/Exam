@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Eligibility List - Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* Page-specific styles (tokens, shell, cards, forms, tables & dark mode come from fragments.html) */
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .stat-value-compact {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .exam-summary-card {
+            border-radius: var(--radius-lg) !important;
+            padding: var(--space-5);
+            transition: var(--transition-smooth);
+        }
+
+        .exam-summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover) !important;
+        }
+
+        .exam-metric-value {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Pills */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-1);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        .pill-success { background: var(--success-bg); color: var(--success-text); }
+        .pill-warning { background: var(--warning-bg); color: var(--warning-text); }
+        .pill-danger  { background: var(--danger-bg);  color: var(--danger-text); }
+        .pill-info    { background: var(--info-bg);    color: var(--info-text); }
+        .pill-lock    { background: var(--surface-subtle); color: var(--text-muted); border: 1px solid var(--border-color); }
+
+        /* Section title */
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+        .section-subtitle { font-size: 13px; color: var(--text-muted); }
+
+        /* Upload drop zone */
+        .drop-zone {
+            border: 2px dashed var(--primary-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            background: var(--primary-light);
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(255, 107, 0, 0.12);
+        }
+        .drop-zone i { font-size: 2.25rem; color: var(--primary); opacity: 0.7; }
+
+        .expected-cols-note {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            border-radius: var(--radius-md);
+            padding: var(--space-2) var(--space-3);
+            font-size: 12px;
+        }
+
+        /* Lock banner */
+        .lock-banner {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-color-strong);
+            border-radius: var(--radius-md);
+            padding: var(--space-3) var(--space-4);
+        }
+
+        /* Progress bar micro */
+        .mini-progress {
+            height: 6px;
+            border-radius: var(--radius-pill);
+            background: var(--surface-subtle);
+            overflow: hidden;
+        }
+        .mini-progress-fill { height: 100%; border-radius: var(--radius-pill); transition: width 0.6s ease; }
+
+        /* Inline edit */
+        .edit-field {
+            border: none;
+            background: transparent;
+            padding: 2px 4px;
+            margin: -2px -4px;
+            border-radius: var(--radius-xs);
+            font-size: inherit;
+            font-weight: inherit;
+            color: var(--text-primary);
+            cursor: text;
+            border-bottom: 2px solid transparent;
+            transition: var(--transition-smooth);
+            width: 100%;
+            min-width: 110px;
+        }
+        .edit-field.edit-field-sm {
+            width: 64px;
+            min-width: 56px;
+        }
+        .edit-field:hover {
+            background: var(--surface-subtle);
+        }
+        .edit-field:focus {
+            outline: none;
+            background: var(--input-bg);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Page header gradient accent */
+        .page-header-accent {
+            border-left: 4px solid var(--primary);
+            padding-left: var(--space-4);
+        }
+
+        .text-primary-custom { color: var(--primary) !important; }
+
+        /* Audit log item */
+        .audit-scroll {
+            max-height: 480px;
+            overflow-y: auto;
+        }
+        .audit-item { border-bottom: 1px solid var(--border-color); padding: var(--space-3) 0; }
+        .audit-item:first-child { padding-top: 0; }
+        .audit-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+        /* Review mode header */
+        .review-header {
+            background: var(--warning-bg);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: var(--radius-lg);
+            padding: var(--space-5);
+        }
+
+        .review-stat-chip {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3);
+            padding: var(--space-3) var(--space-4);
+            border-radius: var(--radius-md);
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            height: 100%;
+        }
+
+        .review-stat-chip-success {
+            background: var(--success-bg);
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+
+        .review-stat-chip-danger {
+            background: var(--danger-bg);
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+
+        /* Single-border embedded table cards */
+        .embedded-table-wrap {
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            border-top: 1px solid var(--border-color) !important;
+        }
+
+        /* Sticky table header */
+        .sticky-header thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: var(--table-header-bg) !important;
+            white-space: nowrap;
+        }
+
+        .table-search-group {
+            max-width: 240px;
+            width: 100%;
+        }
+
+        .manual-add-panel {
+            background: var(--primary-light);
+            border: 1.5px dashed var(--primary-border);
+            border-radius: var(--radius-md);
+            padding: var(--space-4);
+        }
+
+        @media (max-width: 575.98px) {
+            .table-search-group {
+                max-width: 100%;
+            }
+            .exam-summary-card {
+                padding: var(--space-4);
+            }
+            .review-header {
+                padding: var(--space-4);
+            }
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div th:replace="~{admin/fragments :: sidebar('eligible-students')}"></div>
+
+<main class="main-content">
+    <div class="container-fluid px-0">
+
+        <!-- ── Page Header ── -->
+        <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div class="page-header-accent">
+                <h1 class="page-title mb-1">Student Eligibility List</h1>
+                <p class="text-meta mb-0">Manage which students are permitted to appear for each examination.</p>
+            </div>
+            <div class="page-header-actions" th:if="${reviewMode != true}">
+                <button class="btn btn-primary d-inline-flex align-items-center gap-2 text-nowrap" data-bs-toggle="collapse" data-bs-target="#uploadSection">
+                    <i class="bi bi-cloud-upload-fill"></i> Upload Student List
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Flash Messages ── -->
+        <div th:if="${successMessage != null}" class="alert alert-success alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-check-circle-fill fs-5 text-success flex-shrink-0"></i>
+            <span th:text="${successMessage}">Done.</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage != null}" class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-danger flex-shrink-0"></i>
+            <span th:text="${errorMessage}">Error.</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${uploadError != null}" class="alert alert-danger alert-dismissible fade show rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5 text-danger flex-shrink-0"></i>
+            <span th:text="${uploadError}">Upload error.</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             UPLOAD SECTION (collapsible)
+             ════════════════════════════════════════════════════ -->
+        <div class="collapse mb-4" id="uploadSection" th:if="${reviewMode != true}">
+            <div class="card admin-card">
+                <h3 class="section-title mb-1"><i class="bi bi-cloud-upload me-2 text-primary-custom"></i>Upload Student Eligibility File</h3>
+                <p class="section-subtitle mb-4">Upload a PDF, Excel, or CSV file containing student enrollment numbers. The uploaded file becomes the official eligibility source.</p>
+
+                <form th:action="@{/admin/eligible-students/import}" method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label label-custom mb-2">Select Examination</label>
+                            <select class="form-select" name="examTarget" id="examTargetSelect" required>
+                                <option value="" disabled selected>-- Select Exam or Paper --</option>
+                                <optgroup label="Traditional Exams">
+                                    <option th:each="exam : ${exams}"
+                                            th:value="'EXAM_' + ${exam.id}"
+                                            th:text="${exam.examName} + ' — Sem ' + ${exam.semester}"></option>
+                                </optgroup>
+                                <optgroup label="PDF-Based Papers">
+                                    <option th:each="paper : ${papers}"
+                                            th:value="'PAPER_' + ${paper.id}"
+                                            th:text="${paper.subject} + ' — Sem ' + ${paper.semester}"></option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label label-custom mb-2">Upload File</label>
+                            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                                <input type="file" id="fileInput" name="file" accept=".pdf,.xlsx,.xls,.csv" class="d-none" onchange="handleFileSelect(this)">
+                                <i class="bi bi-file-earmark-arrow-up mb-2 d-block"></i>
+                                <div id="dropZoneText">
+                                    <strong style="color:var(--primary);">Click to browse</strong> or drag &amp; drop<br>
+                                    <small class="text-muted">Supports PDF · Excel (.xlsx, .xls) · CSV</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="expected-cols-note">
+                                <i class="bi bi-info-circle me-1 text-primary-custom"></i>
+                                <strong>Expected columns:</strong> Enrollment No, Student Name, Division, Roll No — Headers are auto-detected. Column order does not matter.
+                            </div>
+                        </div>
+                        <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#uploadSection">Cancel</button>
+                            <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2"><i class="bi bi-upload"></i> Parse &amp; Preview</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             REVIEW / PREVIEW MODE (after file parse, before save)
+             ════════════════════════════════════════════════════ -->
+        <div th:if="${reviewMode == true}">
+
+            <!-- Review Header Banner -->
+            <div class="review-header mb-4">
+                <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+                    <div>
+                        <span class="pill pill-warning mb-2"><i class="bi bi-eye-fill"></i> Preview Mode</span>
+                        <h3 class="section-title mb-1">Verify Student Eligibility Records</h3>
+                        <p class="mb-0 text-meta">
+                            Examination: <strong th:text="${targetExamName}" style="color:var(--text-primary);">Examination</strong>
+                            &nbsp;·&nbsp; File: <strong th:text="${fileName}" style="color:var(--text-primary);">file.csv</strong>
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a th:href="@{/admin/eligible-students}" class="btn btn-outline-primary d-inline-flex align-items-center gap-1"><i class="bi bi-x"></i> Cancel</a>
+                        <button class="btn btn-primary d-inline-flex align-items-center gap-2" onclick="submitFinalList()">
+                            <i class="bi bi-check-circle-fill"></i> Save Eligibility List
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats row -->
+                <div class="row g-3 mt-1">
+                    <div class="col-sm-auto col-12">
+                        <div class="review-stat-chip">
+                            <i class="bi bi-people-fill text-primary-custom fs-5"></i>
+                            <div>
+                                <div class="stat-value-compact" id="stats-total" th:text="${totalRecords}">0</div>
+                                <div class="stat-label">Total Parsed</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-auto col-12">
+                        <div class="review-stat-chip review-stat-chip-success">
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            <div>
+                                <div class="stat-value-compact text-success" id="stats-eligible" th:text="${matchedStudents.size()}">0</div>
+                                <div class="stat-label">Will Be Eligible</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-auto col-12" th:if="${invalidRecords != null}">
+                        <div class="review-stat-chip review-stat-chip-danger">
+                            <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                            <div>
+                                <div class="stat-value-compact text-danger" id="stats-failed" th:text="${invalidRecords.size()}">0</div>
+                                <div class="stat-label">Failed Imports</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Preview Table with inline add/remove -->
+            <div class="card overflow-hidden">
+                <div class="p-4 pb-3">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                        <div class="section-title"><i class="bi bi-table me-2 text-primary-custom"></i>Parsed Student Records</div>
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <div class="input-group input-group-sm table-search-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control form-control-sm" id="previewSearch" placeholder="Search..." onkeyup="filterPreviewTable()">
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 text-nowrap" onclick="showManualAddForm()"><i class="bi bi-plus-circle"></i> Add Student</button>
+                        </div>
+                    </div>
+
+                    <!-- Manual Add Form (hidden by default) -->
+                    <div id="manualAddFormWrap" class="d-none mt-3 manual-add-panel">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-lg-3 col-sm-6">
+                                <label class="form-label label-custom mb-1">Enrollment No *</label>
+                                <input type="text" class="form-control form-control-sm" id="manualEnroll" placeholder="e.g. 240045012101">
+                            </div>
+                            <div class="col-lg-3 col-sm-6">
+                                <label class="form-label label-custom mb-1">Student Name</label>
+                                <input type="text" class="form-control form-control-sm" id="manualName" placeholder="e.g. Raj Patel">
+                            </div>
+                            <div class="col-lg-2 col-sm-4 col-6">
+                                <label class="form-label label-custom mb-1">Division</label>
+                                <input type="text" class="form-control form-control-sm" id="manualDiv" placeholder="e.g. A">
+                            </div>
+                            <div class="col-lg-2 col-sm-4 col-6">
+                                <label class="form-label label-custom mb-1">Roll No</label>
+                                <input type="text" class="form-control form-control-sm" id="manualRoll" placeholder="e.g. 13">
+                            </div>
+                            <div class="col-lg-2 col-sm-4 col-12 d-flex gap-2">
+                                <button class="btn btn-sm btn-primary flex-grow-1" onclick="addManualStudentPreview()"><i class="bi bi-plus me-1"></i>Add</button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="hideManualAddForm()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive embedded-table-wrap" style="max-height:420px; overflow-y:auto;">
+                    <table class="table mb-0 align-middle sticky-header" id="previewTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Enrollment No</th>
+                                <th>Student Name</th>
+                                <th>Division</th>
+                                <th>Roll No</th>
+                                <th class="text-end">Remove</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewTableBody">
+                            <tr th:each="student, iterStat : ${matchedStudents}"
+                                class="preview-row"
+                                th:id="'prow-' + ${student.enrollmentNo}"
+                                th:data-enrollment="${student.enrollmentNo}"
+                                th:data-name="${student.studentName}"
+                                th:data-division="${student.division}"
+                                th:data-roll="${student.rollNo}">
+                                <td class="text-muted text-meta tabular-nums" th:text="${iterStat.count}">1</td>
+                                <td class="fw-bold font-monospace text-nowrap" style="font-size:13px;" th:text="${student.enrollmentNo}">240045012101</td>
+                                <td th:text="${student.studentName}">Raj Patel</td>
+                                <td><span class="pill pill-info" th:text="${student.division}">A</span></td>
+                                <td class="font-monospace tabular-nums" th:text="${student.rollNo}">13</td>
+                                <td class="text-end">
+                                    <button class="btn btn-link text-danger p-0 border-0"
+                                            th:data-enrollment="${student.enrollmentNo}"
+                                            onclick="removePreviewRow(this.getAttribute('data-enrollment'))">
+                                        <i class="bi bi-trash fs-5"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr id="previewEmptyRow" style="display:none;">
+                                <td colspan="6" class="text-center text-muted py-5">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    No students in the list. Add students above.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3" style="border-top:1px solid var(--border-color);">
+                    <div class="text-muted" style="font-size:13px;">
+                        Total Eligible Students: <strong id="previewCount" class="text-primary-custom tabular-nums" th:text="${matchedStudents.size()}">0</strong>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/admin/eligible-students}" class="btn btn-outline-primary">Cancel</a>
+                        <button class="btn btn-primary d-inline-flex align-items-center gap-2" onclick="submitFinalList()">
+                            <i class="bi bi-check-circle-fill"></i> Confirm &amp; Save
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Failed Import Report Table -->
+            <div class="card overflow-hidden mt-4" th:if="${invalidRecords != null and !invalidRecords.isEmpty()}">
+                <div class="p-4 pb-3">
+                    <div class="section-title mb-3"><i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Failed Import Report</div>
+                    <div class="alert alert-danger py-2 px-3 mb-0 rounded-3" style="font-size:13px;">
+                        These student enrollment numbers were not found in the main database. They will <strong>not</strong> be imported.
+                    </div>
+                </div>
+                <div class="table-responsive embedded-table-wrap" style="max-height:420px; overflow-y:auto;">
+                    <table class="table mb-0 align-middle sticky-header">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Enrollment No</th>
+                                <th>Student Name</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="failed, iterStat : ${invalidRecords}">
+                                <td class="text-muted text-meta tabular-nums" th:text="${iterStat.count}">1</td>
+                                <td class="fw-bold font-monospace text-danger text-nowrap" style="font-size:13px;" th:text="${failed.enrollmentNo}">240045012101</td>
+                                <td th:text="${failed.studentName}">Unknown</td>
+                                <td><span class="pill pill-danger" th:text="${failed.reason}">Student Not Found</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             MAIN DASHBOARD (default view — not review mode)
+             ════════════════════════════════════════════════════ -->
+        <div th:if="${reviewMode != true}">
+
+            <!-- Exam Summary Cards -->
+            <div th:if="${!examSummaries.isEmpty()}" class="mb-4">
+                <h3 class="section-title mb-3"><i class="bi bi-grid-1x2 me-2 text-primary-custom"></i>Examination Overview</h3>
+                <div class="row g-3 align-items-stretch">
+                    <div class="col-xl-4 col-md-6 d-flex" th:each="summary : ${examSummaries}">
+                        <div class="exam-summary-card card w-100 h-100 d-flex flex-column">
+                            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                                <div style="flex:1; min-width:0;">
+                                    <div class="fw-bold text-truncate" style="font-family:var(--font-display); font-size:15px; color:var(--text-primary);"
+                                         th:text="${examNamesMap.get(summary.examType + '_' + summary.examId)} ?: 'Exam #' + ${summary.examId}">Exam Name</div>
+                                    <div class="text-meta mt-1" th:text="${summary.examType}">EXAM</div>
+                                </div>
+                                <span th:if="${summary.isLocked}" class="pill pill-lock"><i class="bi bi-lock-fill"></i> Locked</span>
+                                <span th:unless="${summary.isLocked}" class="pill pill-success"><i class="bi bi-unlock-fill"></i> Open</span>
+                            </div>
+
+                            <!-- Stats row -->
+                            <div class="row g-2 mb-3">
+                                <div class="col-4 text-center">
+                                    <div class="exam-metric-value" style="color:var(--primary);" th:text="${summary.eligibleCount}">0</div>
+                                    <div class="stat-label mt-1">Eligible</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <div class="exam-metric-value" style="color:var(--success);" th:text="${summary.attemptedCount}">0</div>
+                                    <div class="stat-label mt-1">Attempted</div>
+                                </div>
+                                <div class="col-4 text-center">
+                                    <div class="exam-metric-value" style="color:var(--warning);" th:text="${summary.pendingCount}">0</div>
+                                    <div class="stat-label mt-1">Pending</div>
+                                </div>
+                            </div>
+
+                            <!-- Attempt progress bar -->
+                            <div class="mini-progress mb-3" th:if="${summary.eligibleCount > 0}">
+                                <div class="mini-progress-fill"
+                                     style="background:var(--success);"
+                                     th:style="'background:var(--success); width:' + ${(summary.attemptedCount * 100 / summary.eligibleCount)} + '%'"></div>
+                            </div>
+                            <div class="mini-progress mb-3" th:unless="${summary.eligibleCount > 0}">
+                                <div class="mini-progress-fill" style="background:var(--success); width:0%;"></div>
+                            </div>
+
+                            <!-- Lock banner -->
+                            <div th:if="${summary.isLocked}" class="lock-banner mb-3">
+                                <div class="d-flex align-items-center gap-2 text-meta">
+                                    <i class="bi bi-lock-fill flex-shrink-0"></i>
+                                    <span>Student eligibility list is locked because the examination has already started.</span>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-flex gap-2 mt-auto" th:unless="${summary.isLocked}">
+                                <button class="btn btn-sm btn-outline-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1"
+                                        th:data-exam-id="${summary.examId}"
+                                        th:data-exam-type="${summary.examType}"
+                                        onclick="openExamDetail(this.getAttribute('data-exam-id'), this.getAttribute('data-exam-type'))">
+                                    <i class="bi bi-pencil-square"></i> Manage Students
+                                </button>
+                                <a th:href="@{/admin/eligible-students/download/{id}(id=${summary.examId})}"
+                                   class="btn btn-sm btn-outline-primary btn-icon" title="Download List">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>
+                            <div class="d-flex gap-2 mt-auto" th:if="${summary.isLocked}">
+                                <a th:href="@{/admin/eligible-students/download/{id}(id=${summary.examId})}"
+                                   class="btn btn-sm btn-outline-primary flex-grow-1 d-inline-flex align-items-center justify-content-center gap-1">
+                                    <i class="bi bi-download"></i> Download List
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty state when no eligibility lists uploaded yet -->
+            <div th:if="${examSummaries.isEmpty()}" class="card p-5 text-center mb-4">
+                <i class="bi bi-person-check display-3 text-muted mb-3"></i>
+                <h4 class="mb-2" style="font-family:var(--font-display); color:var(--text-primary);">No Eligibility Lists Uploaded</h4>
+                <p class="text-muted mb-4">Upload a student list for an examination to control who can attempt it.</p>
+                <div>
+                    <button class="btn btn-primary d-inline-flex align-items-center gap-2" data-bs-toggle="collapse" data-bs-target="#uploadSection">
+                        <i class="bi bi-cloud-upload-fill"></i> Upload First Student List
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Main table + Audit logs row ── -->
+            <div class="row g-4 align-items-stretch">
+                <!-- Eligible Student Table -->
+                <div class="col-lg-8 d-flex">
+                    <div class="card overflow-hidden w-100 h-100 d-flex flex-column">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-4 pb-3">
+                            <div class="section-title d-flex align-items-center flex-wrap gap-2">
+                                <span><i class="bi bi-people-fill me-2 text-primary-custom"></i>All Eligible Students</span>
+                                <span class="pill pill-info" th:text="${eligibilityList.size()} + ' total'">0 total</span>
+                            </div>
+                            <div class="input-group input-group-sm table-search-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control form-control-sm" id="mainSearch" placeholder="Enrollment / Name..." onkeyup="filterMainList()">
+                            </div>
+                        </div>
+
+                        <div class="table-responsive embedded-table-wrap flex-grow-1" style="max-height:480px; overflow-y:auto;">
+                            <table class="table mb-0 align-middle sticky-header" id="mainTable">
+                                <thead>
+                                    <tr>
+                                        <th>Enrollment No</th>
+                                        <th>Student Name</th>
+                                        <th>Division</th>
+                                        <th>Roll No</th>
+                                        <th>Exam / Paper</th>
+                                        <th>Imported At</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="rec : ${eligibilityList}"
+                                        class="main-row"
+                                        th:data-enrollment="${rec.enrollmentNo}"
+                                        th:data-name="${rec.studentName}"
+                                        th:data-roll="${rec.rollNo}"
+                                        th:id="'rec-' + ${rec.id}">
+                                        <td class="fw-bold font-monospace text-nowrap" style="font-size:13px;" th:text="${rec.enrollmentNo}">240045012101</td>
+                                        <td>
+                                            <input type="text" class="edit-field"
+                                                   th:value="${rec.studentName}"
+                                                   th:id="'name-' + ${rec.id}"
+                                                   th:data-id="${rec.id}"
+                                                   onblur="saveEdit(this.getAttribute('data-id'))">
+                                        </td>
+                                        <td>
+                                            <input type="text" class="edit-field edit-field-sm"
+                                                   th:value="${rec.division}"
+                                                   th:id="'div-' + ${rec.id}"
+                                                   th:data-id="${rec.id}"
+                                                   onblur="saveEdit(this.getAttribute('data-id'))">
+                                        </td>
+                                        <td>
+                                            <input type="text" class="edit-field edit-field-sm font-monospace"
+                                                   th:value="${rec.rollNo}"
+                                                   th:id="'roll-' + ${rec.id}"
+                                                   th:data-id="${rec.id}"
+                                                   onblur="saveEdit(this.getAttribute('data-id'))">
+                                        </td>
+                                        <td>
+                                            <span class="text-truncate d-inline-block" style="max-width:160px;" th:text="${examNamesMap.get(rec.examType + '_' + rec.examId)} ?: '#' + ${rec.examId}">Exam Name</span>
+                                        </td>
+                                        <td class="text-meta text-nowrap" th:text="${#temporals.format(rec.importedAt, 'dd MMM yyyy')}">Date</td>
+                                        <td class="text-end text-nowrap">
+                                            <form th:action="@{/admin/eligible-students/delete}" method="POST" style="display:inline;" onsubmit="return confirm('Remove this student from the eligibility list?');">
+                                                <input type="hidden" name="examId" th:value="${rec.examId}">
+                                                <input type="hidden" name="examType" th:value="${rec.examType}">
+                                                <input type="hidden" name="enrollmentNo" th:value="${rec.enrollmentNo}">
+                                                <button type="submit" class="btn btn-link text-danger p-0 border-0 ms-1" title="Remove">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${eligibilityList.isEmpty()}">
+                                        <td colspan="7" class="text-center text-muted py-5">
+                                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                            No eligible student records found. Upload a student list to get started.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit Log Panel -->
+                <div class="col-lg-4 d-flex">
+                    <div class="card p-4 w-100 h-100 d-flex flex-column">
+                        <h3 class="section-title mb-3"><i class="bi bi-journal-text me-2 text-primary-custom"></i>Upload History</h3>
+                        <div class="audit-scroll flex-grow-1">
+                            <div th:if="${auditLogs.isEmpty()}" class="text-center text-muted py-4">
+                                <i class="bi bi-journal fs-2 d-block mb-2"></i>
+                                No upload records yet.
+                            </div>
+                            <div th:each="log : ${auditLogs}" class="audit-item">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="stat-icon flex-shrink-0" style="width:36px; height:36px; border-radius:var(--radius-sm); background:var(--primary-light); font-size:1rem;">
+                                        <i class="bi bi-file-earmark-check text-primary-custom"></i>
+                                    </div>
+                                    <div style="flex:1; min-width:0;">
+                                        <div class="fw-bold text-truncate" style="font-size:13px; color:var(--text-primary);" th:text="${log.fileName}">file.csv</div>
+                                        <div class="text-meta">
+                                            By <strong th:text="${log.uploadedBy}">admin</strong>
+                                            · <span th:text="${#temporals.format(log.uploadDate, 'dd MMM yyyy, HH:mm')}">Date</span>
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-2 mt-1">
+                                            <span class="pill pill-success" style="font-size:10px;"><i class="bi bi-people-fill"></i> <span th:text="${log.totalImported}">0</span> imported</span>
+                                            <span th:if="${log.lastModifiedDate != null}" class="pill pill-info" style="font-size:10px;">
+                                                Modified <span th:text="${#temporals.format(log.lastModifiedDate, 'dd MMM')}">Date</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div><!-- end reviewMode != true -->
+
+    </div><!-- container-fluid -->
+</main>
+
+<!-- ─── Exam Detail Modal (for Manage Students) ─── -->
+<div class="modal fade" id="examDetailModal" tabindex="-1" aria-labelledby="examDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content shadow-lg">
+            <div class="modal-header px-4 py-3">
+                <h5 class="modal-title section-title mb-0" id="examDetailModalLabel">Manage Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Add Student Row -->
+                <div class="mb-3 manual-add-panel">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-3 col-sm-6">
+                            <label class="form-label label-custom mb-1">Enrollment No *</label>
+                            <input type="text" class="form-control form-control-sm" id="modalEnroll" placeholder="e.g. 240045012101">
+                        </div>
+                        <div class="col-lg-3 col-sm-6">
+                            <label class="form-label label-custom mb-1">Student Name</label>
+                            <input type="text" class="form-control form-control-sm" id="modalName" placeholder="e.g. Raj Patel">
+                        </div>
+                        <div class="col-lg-2 col-sm-4 col-6">
+                            <label class="form-label label-custom mb-1">Division</label>
+                            <input type="text" class="form-control form-control-sm" id="modalDiv" value="A">
+                        </div>
+                        <div class="col-lg-2 col-sm-4 col-6">
+                            <label class="form-label label-custom mb-1">Roll No</label>
+                            <input type="text" class="form-control form-control-sm" id="modalRoll" placeholder="e.g. 13">
+                        </div>
+                        <div class="col-lg-2 col-sm-4 col-12">
+                            <button class="btn btn-sm btn-primary w-100" onclick="addStudentToExam()"><i class="bi bi-plus me-1"></i>Add</button>
+                        </div>
+                    </div>
+                    <div id="modalAddError" class="text-danger mt-2 d-none" style="font-size:12px;"></div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div class="input-group input-group-sm table-search-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control form-control-sm" id="modalSearch" placeholder="Search..." onkeyup="filterModalTable()">
+                    </div>
+                    <small class="text-muted">Total: <strong id="modalCount" class="tabular-nums">0</strong></small>
+                </div>
+
+                <div class="table-responsive rounded-3 border" style="max-height:350px; overflow-y:auto; border-color: var(--border-color) !important;">
+                    <table class="table mb-0 align-middle sticky-header" id="modalTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Enrollment No</th>
+                                <th>Student Name</th>
+                                <th>Division</th>
+                                <th>Roll No</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalTableBody">
+                            <tr id="modalEmptyRow">
+                                <td colspan="6" class="text-center text-muted py-4">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer px-4 py-3 d-flex flex-wrap gap-2">
+                <a id="modalDownloadLink" href="#" class="btn btn-outline-primary d-inline-flex align-items-center gap-2"><i class="bi bi-download"></i> Download CSV</a>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Common Scripts ─── -->
+<script>
+    function formatRollNoJs(division, rollNo) {
+        if (!division) return rollNo || '';
+        const cleanDiv = division.trim().toUpperCase();
+        if (!rollNo) return '';
+        let cleanRoll = rollNo.trim();
+        if (cleanRoll.toUpperCase().startsWith(cleanDiv)) {
+            cleanRoll = cleanRoll.substring(cleanDiv.length);
+        }
+        const digitsMatch = cleanRoll.match(/\d+/);
+        if (digitsMatch) {
+            let digits = digitsMatch[0];
+            if (digits.length === 1) {
+                digits = '0' + digits;
+            }
+            return cleanDiv + digits;
+        }
+        return cleanDiv + cleanRoll;
+    }
+</script>
+
+<!-- ─── Scripts ─── -->
+<script th:inline="javascript" th:if="${reviewMode == true}">
+    /*<![CDATA[*/
+    const TARGET_EXAM_ID   = /*[[${targetExamId}]]*/ 0;
+    const TARGET_EXAM_TYPE = /*[[${targetExamType}]]*/ 'EXAM';
+    /*]]>*/
+
+    function removePreviewRow(enrollmentNo) {
+        const row = document.getElementById('prow-' + enrollmentNo);
+        if (row) {
+            row.remove();
+            updatePreviewCount();
+        }
+    }
+
+    function updatePreviewCount() {
+        const rows = document.querySelectorAll('.preview-row');
+        const count = rows.length;
+        document.getElementById('stats-total').textContent = count;
+        document.getElementById('stats-eligible').textContent = count;
+        document.getElementById('previewCount').textContent = count;
+        const empty = document.getElementById('previewEmptyRow');
+        if (empty) empty.style.display = count === 0 ? '' : 'none';
+        // Renumber rows
+        let idx = 1;
+        rows.forEach(r => {
+            if (r.cells[0]) r.cells[0].textContent = idx++;
+        });
+    }
+
+    function filterPreviewTable() {
+        const q = document.getElementById('previewSearch').value.trim().toLowerCase();
+        document.querySelectorAll('.preview-row').forEach(row => {
+            const enroll = (row.getAttribute('data-enrollment') || '').toLowerCase();
+            const name   = (row.getAttribute('data-name') || '').toLowerCase();
+            const roll   = (row.getAttribute('data-roll') || '').toLowerCase();
+            row.style.display = (enroll.includes(q) || name.includes(q) || roll.includes(q)) ? '' : 'none';
+        });
+    }
+
+    function showManualAddForm() {
+        document.getElementById('manualAddFormWrap').classList.remove('d-none');
+    }
+    function hideManualAddForm() {
+        document.getElementById('manualAddFormWrap').classList.add('d-none');
+        document.getElementById('manualEnroll').value = '';
+        document.getElementById('manualName').value = '';
+        document.getElementById('manualDiv').value = '';
+        document.getElementById('manualRoll').value = '';
+    }
+
+    function addManualStudentPreview() {
+        const enroll = document.getElementById('manualEnroll').value.trim();
+        const name   = document.getElementById('manualName').value.trim() || 'Unknown';
+        const div    = document.getElementById('manualDiv').value.trim() || 'A';
+        const roll   = document.getElementById('manualRoll').value.trim() || '';
+        if (!enroll) { alert('Enrollment number is required.'); return; }
+        if (document.getElementById('prow-' + enroll)) {
+            alert('Student with this enrollment number is already in the list.');
+            return;
+        }
+        const formattedRoll = formatRollNoJs(div, roll);
+        const empty = document.getElementById('previewEmptyRow');
+        if (empty) empty.style.display = 'none';
+        const tbody = document.getElementById('previewTableBody');
+        const count = document.querySelectorAll('.preview-row').length + 1;
+        const tr = document.createElement('tr');
+        tr.className = 'preview-row';
+        tr.id = 'prow-' + enroll;
+        tr.setAttribute('data-enrollment', enroll);
+        tr.setAttribute('data-name', name);
+        tr.setAttribute('data-division', div);
+        tr.setAttribute('data-roll', formattedRoll);
+        const escPrev = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        tr.innerHTML = `
+            <td class="text-muted" style="font-size:12px;">${count}</td>
+            <td class="fw-bold font-monospace" style="font-size:13px;">${escPrev(enroll)}</td>
+            <td>${escPrev(name)}</td>
+            <td><span class="pill pill-info">${escPrev(div)}</span></td>
+            <td class="font-monospace">${escPrev(formattedRoll)}</td>
+            <td class="text-end">
+                <button class="btn btn-link text-danger p-0 border-0 btn-remove-preview">
+                    <i class="bi bi-trash fs-5"></i>
+                </button>
+            </td>
+        `;
+        tr.querySelector('.btn-remove-preview').addEventListener('click', () => removePreviewRow(enroll));
+        tbody.appendChild(tr);
+        updatePreviewCount();
+        hideManualAddForm();
+    }
+
+    async function submitFinalList() {
+        const rows = document.querySelectorAll('.preview-row');
+        if (rows.length === 0) {
+            alert('No students in the list. Please add at least one student.');
+            return;
+        }
+        const students = [];
+        rows.forEach(row => {
+            students.push({
+                enrollmentNo: row.getAttribute('data-enrollment') || '',
+                studentName:  row.getAttribute('data-name') || 'Unknown',
+                division:     row.getAttribute('data-division') || 'A',
+                rollNo:       row.getAttribute('data-roll') || ''
+            });
+        });
+        const invalidCountEl = document.getElementById('stats-failed');
+        const payload = {
+            examId:       TARGET_EXAM_ID,
+            examType:     TARGET_EXAM_TYPE,
+            students:     students,
+            totalRecords: students.length,
+            invalidCount: invalidCountEl ? (parseInt(invalidCountEl.textContent, 10) || 0) : 0
+        };
+        try {
+            const resp = await fetch('/admin/eligible-students/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (resp.ok) {
+                window.location.href = '/admin/eligible-students?success=' + encodeURIComponent('Eligibility list saved successfully! ' + students.length + ' students are now eligible.');
+            } else {
+                const msg = await resp.text();
+                alert('Error: ' + msg);
+            }
+        } catch (err) {
+            alert('Failed to communicate with server. Please try again.');
+        }
+    }
+    /*]]>*/
+</script>
+
+<script th:unless="${reviewMode == true}">
+    // ─── File drop zone ───
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    if (dropZone && fileInput) {
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect(fileInput);
+            }
+        });
+    }
+
+    function handleFileSelect(input) {
+        const file = input.files[0];
+        const textEl = document.getElementById('dropZoneText');
+        if (file && textEl) {
+            textEl.textContent = '';
+            const strong = document.createElement('strong');
+            strong.style.color = 'var(--primary)';
+            strong.textContent = file.name;
+            const br = document.createElement('br');
+            const small = document.createElement('small');
+            small.className = 'text-muted';
+            small.textContent = `${(file.size/1024).toFixed(1)} KB · Click to change`;
+            textEl.appendChild(strong);
+            textEl.appendChild(br);
+            textEl.appendChild(small);
+        }
+    }
+
+    // Validate hidden file input cleanly before submitting import form
+    if (fileInput && fileInput.form) {
+        fileInput.form.addEventListener('submit', function(e) {
+            if (!fileInput.files || fileInput.files.length === 0) {
+                e.preventDefault();
+                alert('Please select a file (PDF, Excel, or CSV) before importing.');
+            }
+        });
+    }
+
+    // ─── Main table search ───
+    function filterMainList() {
+        const q = document.getElementById('mainSearch').value.trim().toLowerCase();
+        document.querySelectorAll('.main-row').forEach(row => {
+            const enroll = (row.getAttribute('data-enrollment') || '').toLowerCase();
+            const name   = (row.getAttribute('data-name') || '').toLowerCase();
+            const roll   = (row.getAttribute('data-roll') || '').toLowerCase();
+            row.style.display = (enroll.includes(q) || name.includes(q) || roll.includes(q)) ? '' : 'none';
+        });
+    }
+
+    // ─── Inline edit: save on blur ───
+    async function saveEdit(id) {
+        const nameVal = document.getElementById('name-' + id)?.value?.trim() || '';
+        const divVal  = document.getElementById('div-' + id)?.value?.trim() || '';
+        const rollVal = document.getElementById('roll-' + id)?.value?.trim() || '';
+        
+        const formattedRoll = formatRollNoJs(divVal, rollVal);
+        const rollInput = document.getElementById('roll-' + id);
+        if (rollInput) rollInput.value = formattedRoll;
+        
+        const row = document.getElementById('rec-' + id);
+        if (row) {
+            row.setAttribute('data-name', nameVal);
+            row.setAttribute('data-roll', formattedRoll);
+        }
+        
+        try {
+            const body = new URLSearchParams();
+            body.append('id', id);
+            body.append('studentName', nameVal);
+            body.append('division', divVal);
+            body.append('rollNo', formattedRoll);
+            const resp = await fetch('/admin/eligible-students/edit', { method: 'POST', body });
+            if (!resp.ok) {
+                const msg = await resp.text();
+                if (msg && msg !== 'updated') console.warn('Edit response:', msg);
+            }
+        } catch(e) { console.error('Edit error:', e); }
+    }
+
+    // ─── Modal: open exam detail ───
+    let currentModalExamId   = null;
+    let currentModalExamType = null;
+
+    async function openExamDetail(examId, examType) {
+        currentModalExamId   = examId;
+        currentModalExamType = examType;
+        document.getElementById('modalDownloadLink').href = '/admin/eligible-students/download/' + examId + '?examType=' + encodeURIComponent(examType || '');
+        document.getElementById('modalCount').textContent = '...';
+        const tbody = document.getElementById('modalTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Loading...</td></tr>';
+
+        const modal = new bootstrap.Modal(document.getElementById('examDetailModal'));
+        modal.show();
+
+        try {
+            const resp = await fetch('/admin/eligible-students/list/' + examId + '?examType=' + encodeURIComponent(examType || ''));
+            if (resp.ok) {
+                const data = await resp.json();
+                renderModalTable(data);
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-3">Failed to load students.</td></tr>';
+            }
+        } catch(e) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-3">Error loading data.</td></tr>';
+        }
+    }
+
+    function renderModalTable(data) {
+        const tbody = document.getElementById('modalTableBody');
+        document.getElementById('modalCount').textContent = data.length;
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr id="modalEmptyRow"><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No students in this list.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = '';
+        data.forEach((rec, idx) => {
+            const tr = document.createElement('tr');
+            tr.className = 'modal-row';
+            tr.id = 'mrow-' + rec.id;
+            tr.setAttribute('data-enrollment', rec.enrollmentNo || '');
+            tr.setAttribute('data-name', rec.studentName || '');
+            tr.setAttribute('data-roll', rec.rollNo || '');
+            tr.innerHTML = `
+                <td class="text-muted" style="font-size:12px;">${idx + 1}</td>
+                <td class="fw-bold font-monospace" style="font-size:13px;">${escHtml(rec.enrollmentNo)}</td>
+                <td><input type="text" class="edit-field" id="mname-${rec.id}" value="${escHtml(rec.studentName)}" onblur="saveModalEdit(${rec.id})"></td>
+                <td><input type="text" class="edit-field" id="mdiv-${rec.id}" value="${escHtml(rec.division)}" style="width:60px;" onblur="saveModalEdit(${rec.id})"></td>
+                <td><input type="text" class="edit-field" id="mroll-${rec.id}" value="${escHtml(rec.rollNo)}" style="width:60px;" onblur="saveModalEdit(${rec.id})"></td>
+                <td class="text-end">
+                    <button class="btn btn-link text-danger p-0 border-0 btn-del-modal">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            `;
+            tr.querySelector('.btn-del-modal').addEventListener('click', () => deleteModalStudent(rec.id, rec.enrollmentNo));
+            tbody.appendChild(tr);
+        });
+    }
+
+    function escHtml(str) { return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+    function filterModalTable() {
+        const q = document.getElementById('modalSearch').value.trim().toLowerCase();
+        document.querySelectorAll('.modal-row').forEach(row => {
+            const enroll = (row.getAttribute('data-enrollment') || '').toLowerCase();
+            const name   = (row.getAttribute('data-name') || '').toLowerCase();
+            const roll   = (row.getAttribute('data-roll') || '').toLowerCase();
+            row.style.display = (enroll.includes(q) || name.includes(q) || roll.includes(q)) ? '' : 'none';
+        });
+    }
+
+    async function saveModalEdit(id) {
+        const nameVal = document.getElementById('mname-' + id)?.value?.trim() || '';
+        const divVal  = document.getElementById('mdiv-' + id)?.value?.trim() || '';
+        const rollVal = document.getElementById('mroll-' + id)?.value?.trim() || '';
+        
+        const formattedRoll = formatRollNoJs(divVal, rollVal);
+        const rollInput = document.getElementById('mroll-' + id);
+        if (rollInput) rollInput.value = formattedRoll;
+        
+        const row = document.getElementById('mrow-' + id);
+        if (row) {
+            row.setAttribute('data-name', nameVal);
+            row.setAttribute('data-roll', formattedRoll);
+        }
+        
+        const body = new URLSearchParams();
+        body.append('id', id);
+        body.append('studentName', nameVal);
+        body.append('division', divVal);
+        body.append('rollNo', formattedRoll);
+        const resp = await fetch('/admin/eligible-students/edit', { method: 'POST', body });
+        if (!resp.ok) {
+            const msg = await resp.text();
+            alert(msg || 'Failed to save changes.');
+        }
+    }
+
+    async function deleteModalStudent(id, enrollmentNo) {
+        if (!confirm('Remove ' + enrollmentNo + ' from the eligibility list?')) return;
+        const body = new URLSearchParams();
+        body.append('examId', currentModalExamId);
+        body.append('examType', currentModalExamType || '');
+        body.append('enrollmentNo', enrollmentNo);
+        const resp = await fetch('/admin/eligible-students/delete', { method: 'POST', body });
+        if (resp.ok && !resp.url.includes('/admin-login')) {
+            const row = document.getElementById('mrow-' + id);
+            if (row) row.remove();
+            const count = document.querySelectorAll('.modal-row').length;
+            document.getElementById('modalCount').textContent = count;
+            if (count === 0) {
+                document.getElementById('modalTableBody').innerHTML = '<tr id="modalEmptyRow"><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No students in this list.</td></tr>';
+            }
+            // Renumber
+            let idx = 1;
+            document.querySelectorAll('.modal-row').forEach(r => {
+                if (r.cells[0]) r.cells[0].textContent = idx++;
+            });
+        } else {
+            alert('Failed to remove student.');
+        }
+    }
+
+    async function addStudentToExam() {
+        const enroll = document.getElementById('modalEnroll').value.trim();
+        const name   = document.getElementById('modalName').value.trim() || 'Unknown';
+        const div    = document.getElementById('modalDiv').value.trim() || 'A';
+        const roll   = document.getElementById('modalRoll').value.trim() || '';
+        const errEl  = document.getElementById('modalAddError');
+        errEl.classList.add('d-none');
+        if (!enroll) { errEl.textContent = 'Enrollment number is required.'; errEl.classList.remove('d-none'); return; }
+
+        const body = new URLSearchParams();
+        body.append('examId', currentModalExamId);
+        body.append('examType', currentModalExamType);
+        body.append('enrollmentNo', enroll);
+        body.append('studentName', name);
+        body.append('division', div);
+        body.append('rollNo', roll);
+
+        try {
+            const resp = await fetch('/admin/eligible-students/add-student', { method: 'POST', body });
+            const data = await resp.json();
+            if (!resp.ok) {
+                errEl.textContent = data.error || 'Failed to add student.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            // Add row to modal table
+            const emptyRow = document.getElementById('modalEmptyRow');
+            if (emptyRow) emptyRow.remove();
+            const tbody = document.getElementById('modalTableBody');
+            const count = document.querySelectorAll('.modal-row').length + 1;
+            const tr = document.createElement('tr');
+            tr.className = 'modal-row';
+            tr.id = 'mrow-' + data.id;
+            tr.setAttribute('data-enrollment', data.enrollmentNo);
+            tr.setAttribute('data-name', data.studentName || '');
+            tr.setAttribute('data-roll', data.rollNo || '');
+            tr.innerHTML = `
+                <td class="text-muted" style="font-size:12px;">${count}</td>
+                <td class="fw-bold font-monospace" style="font-size:13px;">${escHtml(data.enrollmentNo)}</td>
+                <td><input type="text" class="edit-field" id="mname-${data.id}" value="${escHtml(data.studentName)}" onblur="saveModalEdit(${data.id})"></td>
+                <td><input type="text" class="edit-field" id="mdiv-${data.id}" value="${escHtml(data.division)}" style="width:60px;" onblur="saveModalEdit(${data.id})"></td>
+                <td><input type="text" class="edit-field" id="mroll-${data.id}" value="${escHtml(data.rollNo)}" style="width:60px;" onblur="saveModalEdit(${data.id})"></td>
+                <td class="text-end">
+                    <button class="btn btn-link text-danger p-0 border-0 btn-del-modal-added">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            `;
+            tr.querySelector('.btn-del-modal-added').addEventListener('click', () => deleteModalStudent(data.id, data.enrollmentNo));
+            tbody.appendChild(tr);
+            document.getElementById('modalCount').textContent = document.querySelectorAll('.modal-row').length;
+            document.getElementById('modalEnroll').value = '';
+            document.getElementById('modalName').value = '';
+            document.getElementById('modalDiv').value = 'A';
+            document.getElementById('modalRoll').value = '';
+        } catch(e) {
+            errEl.textContent = 'Network error. Please try again.';
+            errEl.classList.remove('d-none');
+        }
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

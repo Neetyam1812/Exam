@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submissions - Admin Dashboard</title>
+    <!-- Bootstrap CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        /* Page-specific styles aligned to fragments.html design system */
+        .badge-pill-custom {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: var(--space-1) 10px;
+            font-family: var(--font-body);
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.25;
+            border-radius: var(--radius-pill);
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+            border: var(--border-width) solid transparent;
+        }
+
+        .badge-pending {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border-color: rgba(245, 158, 11, 0.24);
+        }
+
+        .badge-evaluated {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border-color: rgba(16, 185, 129, 0.24);
+        }
+
+        .badge-terminated {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: rgba(239, 68, 68, 0.24);
+        }
+
+        .table-card .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .submissions-empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-pill);
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .pagination .page-link {
+            min-width: var(--control-height-sm);
+            height: var(--control-height-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 var(--space-3);
+            font-size: 13px;
+            font-weight: 600;
+            background-color: var(--card-bg);
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .pagination .page-link:hover {
+            background-color: var(--surface-subtle);
+            border-color: var(--border-color-strong);
+            color: var(--text-primary);
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            background-color: var(--surface-subtle);
+            border-color: var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .text-primary {
+            color: var(--primary) !important;
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Include Sidebar Fragment -->
+    <div th:replace="~{admin/fragments :: sidebar('submissions')}"></div>
+
+    <main class="main-content">
+        <!-- Page Header -->
+        <header class="page-header pb-3 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div>
+                <h1 class="page-title mb-1">Student Submissions</h1>
+                <p class="text-meta mb-0">Monitor and evaluate exam submissions</p>
+            </div>
+            
+            <div class="page-header-actions">
+                <div class="profile-avatar" th:text="${#strings.substring(adminName, 0, 1)}">S</div>
+            </div>
+        </header>
+
+        <!-- Top Filter Bar -->
+        <div class="card p-3 p-md-4 mb-4">
+            <form th:action="@{/admin/submissions}" method="get" class="row g-3 align-items-end">
+                <!-- Course Name dropdown -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="label-custom mb-2 d-block">Course Name</label>
+                    <select class="form-select fw-medium" name="course">
+                        <option value="">All Courses</option>
+                        <option value="BCA" th:selected="${selectedCourse == 'BCA'}">BCA</option>
+                        <option value="MCA" th:selected="${selectedCourse == 'MCA'}">MCA</option>
+                    </select>
+                </div>
+                <!-- Semester dropdown -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="label-custom mb-2 d-block">Academic Semester</label>
+                    <select class="form-select fw-medium" name="semester">
+                        <option value="">All Semesters</option>
+                        <option value="1" th:selected="${selectedSemester == '1'}">Sem 1</option>
+                        <option value="2" th:selected="${selectedSemester == '2'}">Sem 2</option>
+                        <option value="3" th:selected="${selectedSemester == '3'}">Sem 3</option>
+                        <option value="4" th:selected="${selectedSemester == '4'}">Sem 4</option>
+                        <option value="5" th:selected="${selectedSemester == '5'}">Sem 5</option>
+                        <option value="6" th:selected="${selectedSemester == '6'}">Sem 6</option>
+                    </select>
+                </div>
+                <!-- Division dropdown -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="label-custom mb-2 d-block">Division</label>
+                    <select class="form-select fw-medium" name="division">
+                        <option value="">All Divisions</option>
+                        <option value="A" th:selected="${selectedDivision == 'A'}">Division A</option>
+                        <option value="B" th:selected="${selectedDivision == 'B'}">Division B</option>
+                    </select>
+                </div>
+                <!-- Apply Filters Button -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i>Apply Filters
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Data Table Card -->
+        <div class="table-card">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Enrollment No</th>
+                            <th>Student Name</th>
+                            <th>Course & Sem</th>
+                            <th>Subject</th>
+                            <th>Status</th>
+                            <th>Resume Stats</th>
+                            <th>Submitted At</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Submission Row Iteration -->
+                        <tr th:each="sub : ${submissions}">
+                            <td class="text-nowrap">
+                                <a th:href="@{/admin/evaluate(id=${sub.id})}" class="text-primary fw-semibold text-decoration-none" th:text="${sub.student != null ? sub.student.enrollmentNo : 'N/A'}">2023BCA001</a>
+                            </td>
+                            <td class="fw-semibold" th:text="${sub.student != null ? sub.student.name : 'Student Name'}" style="color: var(--text-primary);">Student Name</td>
+                            <td class="text-nowrap" th:text="${sub.paper != null ? (sub.paper.course + ' - Sem ' + sub.paper.semester) : 'N/A'}">BCA - Sem 3</td>
+                            <td class="fw-semibold" th:text="${sub.paper != null ? sub.paper.subject : 'N/A'}" style="color: var(--text-primary);">Advanced Java</td>
+                            <td class="text-nowrap">
+                                <span class="badge-pill-custom" 
+                                      th:classappend="${sub.status == 'Evaluated'} ? 'badge-evaluated' : (${sub.status == 'Pending'} ? 'badge-pending' : 'badge-terminated')">
+                                    <i class="bi" th:classappend="${sub.status == 'Evaluated'} ? 'bi-check-circle-fill' : (${sub.status == 'Pending'} ? 'bi-hourglass-split' : 'bi-slash-circle-fill')"></i>
+                                    <span th:text="${sub.status}">Pending</span>
+                                </span>
+                            </td>
+                            <td>
+                                <div th:if="${sub.resumeCount != null && sub.resumeCount > 0}">
+                                    <span class="badge-pill-custom badge-pending mb-1" style="font-size: 10.5px;">
+                                        <i class="bi bi-arrow-repeat"></i> Resumed <span th:text="${sub.resumeCount}">0</span> Times
+                                    </span>
+                                    <div class="text-meta" style="font-size: 11px;">
+                                        <strong>Reason:</strong> <span th:text="${sub.interruptionReason != null ? sub.interruptionReason : 'N/A'}">Reason</span><br/>
+                                        <strong>Last Saved:</strong> <span th:text="${sub.lastSavedAt != null ? #temporals.format(sub.lastSavedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">N/A</span>
+                                    </div>
+                                </div>
+                                <div th:unless="${sub.resumeCount != null && sub.resumeCount > 0}" class="text-meta">
+                                    No interruptions
+                                </div>
+                            </td>
+                            <td class="fw-medium text-nowrap tabular-nums" style="color: var(--text-primary);">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <i class="bi bi-clock text-secondary"></i>
+                                    <span th:text="${sub.submittedAt != null ? #temporals.format(sub.submittedAt, 'yyyy-MM-dd HH:mm') : 'N/A'}">2026-06-05 13:14</span>
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/evaluate(id=${sub.id})}" 
+                                   class="btn btn-outline-primary btn-sm" 
+                                   th:text="${sub.status == 'Pending' ? 'Evaluate' : 'View Result'}">Evaluate</a>
+                            </td>
+                        </tr>
+                        
+                        <!-- Empty State Placeholders -->
+                        <tr th:if="${submissions == null or submissions.isEmpty()}">
+                            <td colspan="8" class="text-center py-5">
+                                <div class="submissions-empty-icon d-inline-flex align-items-center justify-content-center mb-3">
+                                    <i class="bi bi-inbox fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1" style="color: var(--text-primary);">No submissions found</h6>
+                                <p class="text-meta mb-0">Try adjusting your filter criteria</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- SaaS Standard Pagination component -->
+            <div class="d-flex justify-content-center p-3 border-top" style="border-color: var(--border-color) !important;" th:if="${submissions != null and !submissions.isEmpty()}">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item disabled">
+                            <a class="page-link" href="#" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

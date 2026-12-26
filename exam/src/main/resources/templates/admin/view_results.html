@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Result Management - Admin Dashboard</title>
+    <!-- Bootstrap CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+    
+    <style>
+        /* Page-specific styles aligned to fragments.html design system */
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        .table-card .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .results-search-group {
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .results-search-group .input-group-text {
+            background-color: var(--input-bg);
+            border: var(--border-width) solid var(--input-border);
+            border-right: none;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            color: var(--text-muted);
+        }
+
+        .results-search-group .form-control {
+            border-left: none;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        .results-search-group:focus-within .input-group-text,
+        .results-search-group:focus-within .form-control {
+            border-color: var(--primary);
+        }
+
+        .results-empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-pill);
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        /* Status pill styling aligned to fragments.html semantic tokens */
+        .badge-pill-custom {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: var(--space-1) 10px;
+            font-family: var(--font-body);
+            font-size: 11.5px;
+            font-weight: 700;
+            line-height: 1.25;
+            border-radius: var(--radius-pill);
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+            border: var(--border-width) solid transparent;
+        }
+
+        .badge-pending {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border-color: rgba(245, 158, 11, 0.24);
+        }
+
+        .badge-evaluated {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border-color: rgba(16, 185, 129, 0.24);
+        }
+
+        .badge-terminated {
+            background-color: var(--danger-bg);
+            color: var(--danger-text);
+            border-color: rgba(239, 68, 68, 0.24);
+        }
+
+        .badge-disqualified {
+            background-color: rgba(185, 28, 28, 0.14);
+            color: var(--danger-text);
+            border-color: rgba(239, 68, 68, 0.36);
+        }
+
+        .badge-absent {
+            background-color: var(--surface-subtle);
+            color: var(--text-muted);
+            border-color: var(--border-color-strong);
+        }
+    </style>
+
+</head>
+<body>
+
+    <!-- Include Sidebar Fragment -->
+    <div th:replace="~{admin/fragments :: sidebar('results')}"></div>
+
+    <main class="main-content">
+        <!-- Page Header Row -->
+        <header class="page-header pb-3 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div>
+                <h1 class="page-title mb-1">Result Management</h1>
+                <p class="text-meta mb-0">Generate and download evaluated student marksheets</p>
+            </div>
+            
+            <div class="page-header-actions gap-3">
+                <!-- PDF Download Trigger -->
+                <a th:href="@{/admin/results/pdf(subject=${selectedSubject},semester=${selectedSemester},division=${selectedDivision},status=${selectedStatus})}" class="btn btn-outline-primary">
+                    <i class="bi bi-download"></i> Download PDF
+                </a>
+                
+                <div class="profile-avatar" th:text="${#strings.substring(adminName, 0, 1)}">S</div>
+            </div>
+        </header>
+
+        <!-- Filter Card -->
+        <div class="card p-3 p-md-4 mb-4">
+            <form th:action="@{/admin/results/filter}" method="post" class="row g-3 align-items-end">
+                <!-- Subject dropdown -->
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
+                    <label class="label-custom mb-2 d-block">Subject</label>
+                    <select class="form-select fw-medium" name="subject" required>
+                        <option value="">Select Subject</option>
+                        <option th:each="subj : ${distinctSubjects}" 
+                                th:value="${subj}" 
+                                th:text="${subj}"
+                                th:selected="${subj == selectedSubject}"></option>
+                    </select>
+                </div>
+                <!-- Semester dropdown -->
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
+                    <label class="label-custom mb-2 d-block">Semester</label>
+                    <select class="form-select fw-medium" name="semester" required>
+                        <option value="">Select Semester</option>
+                        <option th:each="sem : ${distinctSemesters}" 
+                                th:value="${sem}" 
+                                th:text="${'Semester ' + sem}"
+                                th:selected="${sem == selectedSemester}"></option>
+                    </select>
+                </div>
+                <!-- Division dropdown -->
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
+                    <label class="label-custom mb-2 d-block">Division</label>
+                    <select class="form-select fw-medium" name="division">
+                        <option value="">All Divisions</option>
+                        <option th:each="divisionItem : ${distinctDivisions}" 
+                                th:value="${divisionItem}" 
+                                th:text="${'Division ' + divisionItem}"
+                                th:selected="${divisionItem == selectedDivision}"></option>
+                    </select>
+                </div>
+                <!-- Status dropdown -->
+                <div class="col-12 col-sm-6 col-lg-6 col-xl-3">
+                    <label class="label-custom mb-2 d-block">Result Status</label>
+                    <select class="form-select fw-medium" name="status">
+                        <option value="all" th:selected="${selectedStatus == 'all' or selectedStatus == null}">All Statuses</option>
+                        <option value="PASSED" th:selected="${selectedStatus == 'PASSED'}">PASSED</option>
+                        <option value="FAILED" th:selected="${selectedStatus == 'FAILED'}">FAILED</option>
+                        <option value="TERMINATED" th:selected="${selectedStatus == 'TERMINATED'}">TERMINATED</option>
+                        <option value="DISQUALIFIED" th:selected="${selectedStatus == 'DISQUALIFIED'}">DISQUALIFIED</option>
+                        <option value="ABSENT" th:selected="${selectedStatus == 'ABSENT'}">ABSENT</option>
+                    </select>
+                </div>
+                <!-- Filter action button -->
+                <div class="col-12 col-sm-12 col-lg-6 col-xl-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i>Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Data Card & Table -->
+        <div class="table-card">
+            <!-- Table Header Row containing search input -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3 p-md-4 border-bottom" style="border-color: var(--border-color) !important;">
+                <h3 class="section-heading m-0">Filtered Results</h3>
+                <div class="input-group results-search-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="tableSearch" placeholder="Search by name or enrollment...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Enrollment No</th>
+                            <th>Student Name</th>
+                            <th>Division</th>
+                            <th>Subject</th>
+                            <th class="text-end">Obtained Marks</th>
+                            <th class="text-end">Total Marks</th>
+                            <th class="text-end">Result Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="res, stat : ${results}" class="result-row">
+                            <td class="fw-semibold text-nowrap tabular-nums" th:text="${res.submission?.student?.rollNo != null ? res.submission.student.rollNo : stat.count}" style="color: var(--text-primary);">1</td>
+                            <td class="text-nowrap">
+                                <span class="fw-semibold text-primary" th:text="${res.enrollmentNo ?: 'N/A'}"></span>
+                            </td>
+                            <td class="fw-semibold" th:text="${res.studentName ?: '-'}" style="color: var(--text-primary);"></td>
+                            <td class="text-nowrap" th:text="${res.division ?: '-'}"></td>
+                            <td th:text="${res.subjectName ?: '-'}"></td>
+                            <td class="fw-bold text-end text-nowrap tabular-nums" th:text="${res.obtainedMarks != null ? (res.obtainedMarks % 1 == 0 ? res.obtainedMarks.intValue() : res.obtainedMarks) : '0'}" style="color: var(--text-primary);">0</td>
+                            <td class="fw-bold text-secondary text-end text-nowrap tabular-nums" th:text="${res.totalMarks != null ? (res.totalMarks % 1 == 0 ? res.totalMarks.intValue() : res.totalMarks) : '100'}">100</td>
+                            <td class="text-end text-nowrap">
+                                <span class="badge-pill-custom"
+                                      th:classappend="${res.resultStatus == 'PASSED'} ? 'badge-evaluated' : (${res.resultStatus == 'FAILED'} ? 'badge-terminated' : (${res.resultStatus == 'TERMINATED'} ? 'badge-pending' : (${res.resultStatus == 'DISQUALIFIED'} ? 'badge-disqualified' : 'badge-absent')))">
+                                    <i class="bi" th:classappend="${res.resultStatus == 'PASSED'} ? 'bi-check-circle-fill' : (${res.resultStatus == 'FAILED'} ? 'bi-x-circle-fill' : (${res.resultStatus == 'TERMINATED'} ? 'bi-slash-circle-fill' : (${res.resultStatus == 'DISQUALIFIED'} ? 'bi-shield-slash-fill' : 'bi-person-x-fill')))"></i>
+                                    <span th:text="${res.resultStatus}">Status</span>
+                                </span>
+                            </td>
+                        </tr>
+                        
+                        <!-- Empty State Illustration -->
+                        <tr th:if="${results == null or results.isEmpty()}">
+                            <td colspan="8" class="text-center py-5">
+                                <div class="results-empty-icon d-inline-flex align-items-center justify-content-center mb-3">
+                                    <i class="bi bi-inbox fs-3"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1" style="color: var(--text-primary);">No results found for selected filters</h6>
+                                <p class="text-meta mb-0">Try adjusting your filter criteria</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Client-side search functionality for results table
+        document.getElementById('tableSearch').addEventListener('keyup', function() {
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#resultsTable tbody tr.result-row');
+            if (rows.length === 0) return; // table is already empty
+
+            rows.forEach(row => {
+                let text = row.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

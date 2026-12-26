@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Exam Paper - Admin Dashboard</title>
+    <!-- Bootstrap CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        /* Page-specific styles aligned to fragments.html design system */
+        .segmented-control {
+            background-color: var(--surface-subtle);
+            padding: var(--space-1);
+            border-radius: var(--radius-md);
+            border: var(--border-width) solid var(--border-color);
+            gap: var(--space-1);
+        }
+
+        .segmented-control .btn {
+            font-family: var(--font-display);
+            border-radius: var(--radius-sm) !important;
+            min-height: var(--control-height);
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 0 var(--space-4);
+            transition: var(--transition-smooth);
+            border: none;
+        }
+
+        .btn-check:checked + .btn-toggle-custom {
+            background-color: var(--card-bg) !important;
+            color: var(--primary) !important;
+            box-shadow: var(--card-shadow) !important;
+            font-weight: 700 !important;
+        }
+
+        html.dark-theme .btn-check:checked + .btn-toggle-custom,
+        body.dark-theme .btn-check:checked + .btn-toggle-custom {
+            background-color: var(--card-bg) !important;
+            color: var(--primary) !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        .btn-check:not(:checked) + .btn-toggle-custom {
+            background-color: transparent !important;
+            color: var(--text-secondary) !important;
+            font-weight: 600 !important;
+        }
+
+        .btn-check:not(:checked) + .btn-toggle-custom:hover {
+            color: var(--text-primary) !important;
+            background-color: var(--table-row-hover) !important;
+        }
+
+        /* Drag & Drop File Zone */
+        .upload-dropzone {
+            border: 2px dashed var(--border-color-strong);
+            border-radius: var(--radius-lg);
+            background: var(--card-bg);
+            padding: var(--space-8) var(--space-6);
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+        }
+
+        .upload-dropzone:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .real-file-input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* Floating label focus border & solid mask */
+        .form-floating > .form-control,
+        .form-floating > .form-select {
+            font-weight: 500;
+            border-color: var(--input-border);
+        }
+
+        .form-floating > .form-control:focus,
+        .form-floating > .form-select:focus {
+            border-color: var(--primary) !important;
+            box-shadow: var(--focus-ring) !important;
+        }
+
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-select:focus ~ label {
+            color: var(--primary) !important;
+        }
+
+        .form-floating > .form-control:not(:placeholder-shown) ~ label,
+        .form-floating > .form-select ~ label {
+            color: var(--text-muted);
+        }
+
+        /* Autofill overrides */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus,
+        textarea:-webkit-autofill,
+        textarea:-webkit-autofill:hover,
+        textarea:-webkit-autofill:focus,
+        select:-webkit-autofill,
+        select:-webkit-autofill:hover,
+        select:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text-primary) !important;
+            -webkit-box-shadow: 0 0 0px 1000px var(--autofill-bg) inset !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        /* Action button height aligned with design-system controls */
+        .btn-action-saas {
+            min-height: var(--control-height);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            padding: 0 var(--space-5);
+        }
+
+        /* Make date and time input picker icons visible in dark mode */
+        html.dark-theme input[type="date"]::-webkit-calendar-picker-indicator,
+        html.dark-theme input[type="time"]::-webkit-calendar-picker-indicator,
+        .dark-theme input[type="date"]::-webkit-calendar-picker-indicator,
+        .dark-theme input[type="time"]::-webkit-calendar-picker-indicator,
+        .dark input[type="date"]::-webkit-calendar-picker-indicator,
+        .dark input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.8;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+
+        html.dark-theme input[type="date"]::-webkit-calendar-picker-indicator:hover,
+        html.dark-theme input[type="time"]::-webkit-calendar-picker-indicator:hover,
+        .dark-theme input[type="date"]::-webkit-calendar-picker-indicator:hover,
+        .dark-theme input[type="time"]::-webkit-calendar-picker-indicator:hover,
+        .dark input[type="date"]::-webkit-calendar-picker-indicator:hover,
+        .dark input[type="time"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+
+        .upload-card-body {
+            padding: var(--space-6);
+        }
+
+        @media (max-width: 575.98px) {
+            .upload-card-body {
+                padding: var(--space-4);
+            }
+            .upload-dropzone {
+                padding: var(--space-6) var(--space-4);
+            }
+            .upload-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Include Sidebar Fragment -->
+    <div th:replace="~{admin/fragments :: sidebar('upload')}"></div>
+
+    <main class="main-content">
+        <!-- Page Header -->
+        <header class="page-header pb-3 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div>
+                <h1 class="page-title mb-1">Upload Question Paper</h1>
+                <p class="text-meta mb-0">Add new exam papers to the system</p>
+            </div>
+            
+            <div class="page-header-actions">
+                <div class="profile-avatar" th:text="${adminName != null and !#strings.isEmpty(adminName) ? #strings.substring(adminName, 0, 1) : 'A'}">S</div>
+            </div>
+        </header>
+
+        <!-- Error Alert Banner (from ?error= redirect params) -->
+        <div th:if="${param.error != null}" class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${param.error[0]}">An error occurred.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Form Card Container -->
+        <div class="card upload-card-body">
+            <form th:action="@{/admin/upload-paper}" method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                
+                <!-- Section 1: Exam Details -->
+                <h4 class="section-heading mb-3">Exam Details</h4>
+                <div class="row g-3 mb-4">
+                    <!-- Row 1: Subject Name & Course Name -->
+                    <div class="col-12 col-md-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control fw-medium" id="subject" name="subject" placeholder=" " required>
+                            <label for="subject">Subject Name</label>
+                            <div class="invalid-feedback">Please provide a valid subject name.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control fw-medium" id="course" name="course" placeholder=" " required>
+                            <label for="course">Course Name</label>
+                            <div class="invalid-feedback">Please provide a course name.</div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Semester, Exam Duration, Total Marks, Exam Date -->
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="form-floating">
+                            <select class="form-select fw-medium" id="semester" name="semester" required>
+                                <option value="" selected disabled>Select Semester</option>
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                                <option value="3">Semester 3</option>
+                                <option value="4">Semester 4</option>
+                                <option value="5">Semester 5</option>
+                                <option value="6">Semester 6</option>
+                                <option value="7">Semester 7</option>
+                                <option value="8">Semester 8</option>
+                            </select>
+                            <label for="semester">Semester</label>
+                            <div class="invalid-feedback">Please select an academic semester.</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="form-floating">
+                            <input type="number" class="form-control fw-medium" id="duration" name="duration" placeholder=" " min="1" max="300" required>
+                            <label for="duration">Exam Duration (minutes)</label>
+                            <div class="invalid-feedback">Please enter valid exam duration (1-300 minutes).</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="form-floating">
+                            <input type="number" class="form-control fw-medium" id="totalMarks" name="totalMarks" placeholder=" " min="1" max="500" required>
+                            <label for="totalMarks">Total Marks</label>
+                            <div class="invalid-feedback">Please enter valid total marks (1-500).</div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="form-floating">
+                            <input type="date" class="form-control fw-medium" id="examDate" name="examDate" placeholder=" " required>
+                            <label for="examDate">Exam Date</label>
+                            <div class="invalid-feedback">Please select a valid future exam date.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Paper Source & Content -->
+                <h4 class="section-heading mb-3">Paper Content</h4>
+                
+                <!-- Segmented Tab Picker -->
+                <div class="segmented-control w-100 d-flex flex-column flex-sm-row mb-4">
+                    <input type="radio" class="btn-check" name="paperSource" id="sourceFile" autocomplete="off" checked>
+                    <label class="btn btn-toggle-custom flex-fill border-0" for="sourceFile">
+                        <i class="bi bi-file-earmark-pdf me-2"></i> Upload Document
+                    </label>
+                    
+                    <input type="radio" class="btn-check" name="paperSource" id="sourceManual" autocomplete="off">
+                    <label class="btn btn-toggle-custom flex-fill border-0" for="sourceManual">
+                        <i class="bi bi-pencil-square me-2"></i> Enter Manually
+                    </label>
+                </div>
+
+                <!-- File Upload Option Panel -->
+                <div class="col-12 mb-4" id="panel-file-upload">
+                    <div class="upload-dropzone" id="dropzone">
+                        <!-- Real hidden file input layered on top -->
+                        <input class="real-file-input" type="file" id="paperFile" name="file" accept=".pdf,.doc,.docx" required>
+                        
+                        <div class="text-primary mb-3">
+                            <i class="bi bi-cloud-arrow-up text-primary" style="font-size: 3rem;"></i>
+                        </div>
+                        <h6 class="fw-semibold mb-1" id="file-name-label" style="color: var(--text-primary);">Drag & drop or click to browse</h6>
+                        <p class="text-meta mb-0">Accepted: PDF, DOCX (Max 10MB)</p>
+                        <div class="invalid-feedback mt-2">Please upload a valid paper document.</div>
+                    </div>
+                </div>
+
+                <!-- Manual Entry Option Panel -->
+                <div class="col-12 mb-4 d-none" id="panel-manual-entry">
+                    <div class="form-floating">
+                        <textarea class="form-control fw-medium" id="manualContent" name="manualContent" style="height: 240px;" placeholder=" "></textarea>
+                        <label for="manualContent">Manually Enter Paper Questions</label>
+                        <div class="invalid-feedback">Please enter the paper questions.</div>
+                    </div>
+                    <small class="text-meta mt-2 d-block">
+                        <i class="bi bi-info-circle me-1 text-primary"></i> 
+                        Use section groups like <strong>Q1.</strong> or <strong>Q2.</strong> and marks like <strong>(5 Marks)</strong> to define question parameters.
+                    </small>
+                </div>
+
+                <!-- Bottom Actions -->
+                <div class="mt-4 d-flex flex-column-reverse flex-sm-row gap-3 justify-content-end upload-actions">
+                    <button type="reset" class="btn btn-outline-secondary btn-action-saas" id="reset-btn">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-action-saas">
+                        <i class="bi bi-cloud-upload"></i>
+                        <span>Start Processing</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Bootstrap Validation
+        (() => {
+            'use strict'
+            const forms = document.querySelectorAll('.needs-validation')
+            Array.from(forms).forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+        })()
+
+        // Tab Switching Logic
+        const sourceFile = document.getElementById('sourceFile');
+        const sourceManual = document.getElementById('sourceManual');
+        const panelFileUpload = document.getElementById('panel-file-upload');
+        const panelManualEntry = document.getElementById('panel-manual-entry');
+        
+        const fileInput = document.getElementById('paperFile');
+        const manualTextarea = document.getElementById('manualContent');
+        const fileNameLabel = document.getElementById('file-name-label');
+        const dropzone = document.getElementById('dropzone');
+        const resetBtn = document.getElementById('reset-btn');
+
+        function togglePaperSource() {
+            if (sourceFile.checked) {
+                // Show File upload
+                panelFileUpload.classList.remove('d-none');
+                panelManualEntry.classList.add('d-none');
+                
+                fileInput.setAttribute('required', '');
+                manualTextarea.removeAttribute('required');
+                
+                manualTextarea.value = '';
+            } else {
+                // Show Manual Entry
+                panelFileUpload.classList.add('d-none');
+                panelManualEntry.classList.remove('d-none');
+                
+                manualTextarea.setAttribute('required', '');
+                fileInput.removeAttribute('required');
+                
+                fileInput.value = '';
+                fileNameLabel.textContent = 'Drag & drop or click to browse';
+                dropzone.style.borderColor = 'var(--border-color)';
+                dropzone.style.background = 'var(--card-bg)';
+            }
+        }
+
+        sourceFile.addEventListener('change', togglePaperSource);
+        sourceManual.addEventListener('change', togglePaperSource);
+
+        fileInput.addEventListener('change', (e) => {
+            if (fileInput.files.length > 0) {
+                fileNameLabel.textContent = `Selected: ${fileInput.files[0].name}`;
+                dropzone.style.borderColor = 'var(--primary)';
+                dropzone.style.background = 'var(--bg-canvas)';
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            setTimeout(() => {
+                sourceFile.checked = true;
+                togglePaperSource();
+                const form = document.querySelector('.needs-validation');
+                if (form) form.classList.remove('was-validated');
+            }, 50);
+        });
+
+        // Set minimum selectable date to today's date (local timezone)
+        const todayLocal = new Date();
+        const yyyy = todayLocal.getFullYear();
+        const mm = String(todayLocal.getMonth() + 1).padStart(2, '0');
+        const dd = String(todayLocal.getDate()).padStart(2, '0');
+        const formattedDate = `${yyyy}-${mm}-${dd}`;
+        const examDateInput = document.getElementById('examDate');
+        examDateInput.setAttribute('min', formattedDate);
+
+        // Open calendar picker when clicking anywhere on the input field box
+        examDateInput.addEventListener('click', () => {
+            try {
+                examDateInput.showPicker();
+            } catch (e) {
+                console.log("showPicker not supported or failed:", e);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Student Portal</title>
+    <link rel="icon" type="image/png" th:href="@{/images/logo.png}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<div th:replace="~{student/fragments :: sidebar('profile')}"></div>
+
+<main class="main-content">
+    <div class="mb-4">
+        <h1 class="h2 mb-1">My Profile</h1>
+        <p class="mb-0" style="color: var(--text-muted); font-size: 13.5px;">Your account details and recent login activity</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card p-4 h-100">
+                <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom" style="border-color: var(--border-color) !important;">
+                    <div class="profile-avatar" style="width: 56px; height: 56px; font-size: 20px;"
+                         th:text="${studentName != null and !#strings.isEmpty(studentName) ? #strings.toUpperCase(#strings.substring(studentName, 0, 1)) : 'S'}">S</div>
+                    <div>
+                        <h4 class="mb-0" th:text="${studentName}">Student Name</h4>
+                        <span class="small fw-semibold" style="color: var(--primary);" th:text="${enrollmentNo}">ENROLL001</span>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Semester</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${student.semester}">Semester 3</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Division</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${student.division ?: '-'}">A</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Roll Number</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${student.rollNo ?: '-'}">-</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Phone Number</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${student.phoneNo ?: '-'}">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card p-4 h-100">
+                <h4 class="mb-3" style="font-size: 18px;"><i class="bi bi-shield-lock text-primary me-2"></i>Current Session</h4>
+                <div th:if="${activeSession == null}" class="small" style="color: var(--text-muted);">No active session metadata available.</div>
+                <div th:if="${activeSession != null}" class="row g-3">
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Device</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${activeSession.deviceInfo ?: 'Unknown'}">PC</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Browser</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);" th:text="${activeSession.browserInfo ?: 'Unknown'}">Chrome</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">IP Address</div>
+                        <div class="fw-semibold font-monospace" style="color: var(--text-primary);" th:text="${activeSession.ipAddress ?: 'Unknown'}">-</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small fw-bold text-uppercase" style="font-size: 10.5px; color: var(--text-muted);">Login Time</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);"
+                             th:text="${activeSessionLoginStr ?: '-'}">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card p-4">
+                <h4 class="mb-3" style="font-size: 18px;">Recent Login History</h4>
+                <div th:if="${recentAttempts == null or recentAttempts.isEmpty()}" class="small" style="color: var(--text-muted);">No login attempts recorded yet.</div>
+                <div th:if="${recentAttempts != null and !recentAttempts.isEmpty()}" class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">
+                                <th>Date &amp; Time</th>
+                                <th>Device / Browser</th>
+                                <th>IP Address</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="att : ${recentAttempts}">
+                                <td th:text="${att.attemptTimeStr ?: '-'}">-</td>
+                                <td th:text="${(att.deviceInfo ?: 'Unknown') + ' (' + (att.browserInfo ?: 'Unknown') + ')'}">Device</td>
+                                <td class="font-monospace" th:text="${att.ipAddress ?: '-'}">-</td>
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-1"
+                                          th:classappend="${att.result == 'SUCCESS'} ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                                          th:text="${att.result}">SUCCESS</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

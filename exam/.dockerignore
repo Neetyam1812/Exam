@@ -1,0 +1,15 @@
+target/
+.git/
+.gitignore
+.agent/
+.agents/
+.settings/
+.vscode/
+.classpath
+.project
+.factorypath
+assets/
+*.md
+render.yaml
+Dockerfile
+.dockerignore

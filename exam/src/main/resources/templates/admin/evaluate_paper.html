@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluate Paper | Admin Dashboard</title>
+    <!-- Bootstrap 5 & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Font Awesome for canvas tools icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Drawing Canvas Styles -->
+    <link href="/css/canvas.css" rel="stylesheet">
+    <link href="/css/drawing.css" rel="stylesheet">
+    <!-- Fabric.js and dynamic whiteboard drawing scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    
+    <style>
+        /* Page-specific styles aligned to fragments.html design system */
+        .text-primary {
+            color: var(--primary) !important;
+        }
+
+        .main-container {
+            margin-left: var(--sidebar-width);
+            padding: var(--space-7);
+            max-width: none;
+            min-height: 100vh;
+            overflow-x: clip;
+            transition: var(--transition-smooth);
+        }
+
+        /* Score Box: fixed right gutter on wide screens so it never overlaps cards */
+        .sticky-score-box {
+            position: fixed;
+            top: var(--space-7);
+            right: var(--space-6);
+            z-index: 1030;
+            width: 210px;
+            background: var(--primary-gradient);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: var(--space-5);
+            box-shadow: 0 12px 28px rgba(255, 107, 0, 0.28);
+            text-align: center;
+            border: var(--border-width) solid rgba(255, 255, 255, 0.22);
+            transition: var(--transition-smooth);
+        }
+
+        @media (min-width: 1400px) {
+            .main-container {
+                padding-right: calc(210px + var(--space-8) + var(--space-4));
+            }
+        }
+
+        .score-label {
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.85px;
+            margin-bottom: var(--space-1);
+            color: #ffedd5;
+        }
+
+        .score-value {
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1.15;
+            font-family: var(--font-display);
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        /* Header Card */
+        .evaluation-header {
+            background: var(--card-bg);
+            padding: var(--space-6);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            margin-bottom: var(--space-6);
+            border: var(--border-width) solid var(--border-color);
+        }
+
+        .evaluation-header h2 {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .enrollment-highlight {
+            color: var(--primary);
+            font-weight: 800;
+            background: var(--primary-light);
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-sm);
+            font-size: 18px;
+            border: var(--border-width) solid var(--primary-border);
+            font-family: var(--font-display);
+            display: inline-block;
+        }
+
+        .section-banner {
+            background: var(--card-bg);
+            border: var(--border-width) solid var(--border-color);
+            border-left: 4px solid var(--primary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            padding: var(--space-4) var(--space-5);
+            margin-bottom: var(--space-4);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-3);
+        }
+
+        .section-banner h4 {
+            color: var(--text-primary);
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .section-count-badge {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            border: var(--border-width) solid var(--primary-border);
+            padding: 6px var(--space-3);
+            border-radius: var(--radius-pill);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .eval-status-badge {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border: var(--border-width) solid rgba(245, 158, 11, 0.24);
+            padding: 6px var(--space-3);
+            border-radius: var(--radius-pill);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .eval-max-badge {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 2px var(--space-2);
+            border-radius: var(--radius-xs);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Question & Evaluation Cards */
+        .evaluation-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-5);
+            box-shadow: var(--card-shadow);
+            border: var(--border-width) solid var(--border-color);
+            transition: var(--transition-smooth);
+        }
+
+        .evaluation-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            border-color: var(--border-color-strong);
+        }
+
+        .q-title-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: var(--space-3);
+            margin-bottom: var(--space-5);
+        }
+
+        .q-text {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: 17px;
+            color: var(--text-primary);
+            line-height: 1.45;
+            flex: 1 1 320px;
+            min-width: 0;
+        }
+
+        .q-meta-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2);
+            flex-shrink: 0;
+        }
+
+        .marks-badge {
+            font-family: var(--font-body);
+            background: var(--surface-subtle);
+            color: var(--text-primary);
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-pill);
+            font-weight: 700;
+            font-size: 12px;
+            border: var(--border-width) solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        /* Student Answer Panel & Preview Cards - Opaque Light/Dark Styling */
+        .student-answer-box,
+        .canvas-eval-preview {
+            background-color: var(--surface-subtle) !important;
+            border: var(--border-width) solid var(--border-color) !important;
+            border-radius: var(--radius-md) !important;
+            padding: var(--space-4) var(--space-5) !important;
+            margin-bottom: var(--space-5) !important;
+            max-height: 360px !important;
+            overflow: auto !important;
+            color: var(--text-primary) !important;
+            font-size: 14.5px !important;
+            line-height: 1.7 !important;
+            white-space: pre-wrap !important;
+        }
+
+        .answer-box-label,
+        .eval-text-answer-title,
+        .eval-canvas-title,
+        .eval-table-title {
+            font-family: var(--font-body);
+            font-size: 11px !important;
+            text-transform: uppercase !important;
+            font-weight: 700 !important;
+            color: var(--text-muted) !important;
+            letter-spacing: 0.7px !important;
+            margin-bottom: var(--space-3) !important;
+            border-bottom: var(--border-width) solid var(--border-color) !important;
+            padding-bottom: var(--space-2) !important;
+        }
+
+        .eval-text-answer-content {
+            color: var(--text-primary) !important;
+        }
+
+        .eval-comparison-table {
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            border-radius: var(--radius-sm) !important;
+            overflow: hidden !important;
+        }
+
+        .eval-comparison-table th {
+            background-color: var(--card-bg) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+            padding: var(--space-2) var(--space-3) !important;
+            font-weight: 700 !important;
+        }
+
+        .eval-comparison-table td {
+            background-color: transparent !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+            padding: var(--space-2) var(--space-3) !important;
+        }
+
+        .eval-comparison-table tr:nth-child(even) td {
+            background-color: var(--table-row-hover) !important;
+        }
+
+        /* Raw HTML tables inside the student answer box */
+        .student-answer-box table,
+        .canvas-eval-preview table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin: var(--space-4) 0 !important;
+            border: var(--border-width) solid var(--border-color-strong) !important;
+            border-radius: var(--radius-sm) !important;
+            overflow: hidden !important;
+        }
+
+        .student-answer-box table th,
+        .student-answer-box table td,
+        .canvas-eval-preview table th,
+        .canvas-eval-preview table td {
+            border: var(--border-width) solid var(--border-color) !important;
+            padding: var(--space-3) var(--space-4) !important;
+            min-width: 56px !important;
+            color: var(--text-primary) !important;
+            background-color: transparent !important;
+            text-align: left !important;
+            font-size: 13.5px !important;
+            line-height: 1.5 !important;
+        }
+
+        .student-answer-box table th,
+        .canvas-eval-preview table th {
+            background-color: var(--card-bg) !important;
+            font-weight: 700 !important;
+            color: var(--text-primary) !important;
+            border-bottom: 2px solid var(--border-color-strong) !important;
+            text-transform: uppercase !important;
+            font-size: 11.5px !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        .student-answer-box table tr:nth-child(even) td,
+        .canvas-eval-preview table tr:nth-child(even) td {
+            background-color: var(--table-row-hover) !important;
+        }
+
+        /* Vector canvas & fallback image containers */
+        .eval-vector-canvas-wrap {
+            background-color: var(--card-bg);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-4);
+            overflow-x: auto;
+            text-align: center;
+            min-height: 432px;
+        }
+
+        .eval-vector-canvas-wrap .canvas-wrapper {
+            margin: 0 auto;
+            display: inline-block;
+            border: var(--border-width) solid var(--border-color) !important;
+            width: 800px;
+            height: 400px;
+            text-align: left;
+        }
+
+        .eval-fallback-img-wrap {
+            background-color: var(--surface-subtle);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-4);
+            text-align: center;
+            min-height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Marking & Grading Input fields */
+        .marking-panel {
+            background: var(--surface-subtle);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-5);
+        }
+
+        .marking-panel label {
+            font-family: var(--font-body);
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.65px;
+            color: var(--text-muted);
+            margin-bottom: var(--space-2);
+        }
+
+        .marks-input-wrapper {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+        }
+
+        .input-marks {
+            width: 92px;
+            height: var(--control-height-lg);
+            font-size: 18px;
+            font-weight: 800;
+            font-family: var(--font-display);
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+            border-radius: var(--radius-md);
+            border: var(--border-width) solid var(--input-border);
+            background-color: var(--input-bg) !important;
+            color: var(--primary);
+            transition: var(--transition-smooth);
+        }
+
+        .input-marks:focus {
+            border-color: var(--primary);
+            box-shadow: var(--focus-ring);
+            outline: none;
+            background-color: var(--input-bg) !important;
+        }
+
+        .feedback-area {
+            width: 100%;
+            min-height: var(--control-height-lg);
+            border-radius: var(--radius-md);
+            border: var(--border-width) solid var(--input-border);
+            padding: var(--space-3) var(--space-4);
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1.45;
+            transition: var(--transition-smooth);
+            background-color: var(--input-bg) !important;
+            color: var(--text-primary) !important;
+        }
+
+        .feedback-area::placeholder {
+            color: var(--text-muted);
+            opacity: 0.85;
+        }
+
+        .feedback-area:focus {
+            border-color: var(--primary);
+            box-shadow: var(--focus-ring);
+            outline: none;
+            background-color: var(--input-bg) !important;
+        }
+
+        .btn-submit-eval {
+            font-family: var(--font-display);
+            min-height: var(--control-height-lg);
+            background: var(--primary-gradient);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14.5px;
+            padding: 0 var(--space-8);
+            border-radius: var(--radius-pill);
+            border: none;
+            box-shadow: 0 8px 20px rgba(255, 107, 0, 0.25);
+            transition: var(--transition-smooth);
+            letter-spacing: 0.4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-2);
+        }
+
+        .btn-submit-eval:hover {
+            background: linear-gradient(135deg, var(--primary-hover) 0%, #ff8a3d 100%);
+            color: #ffffff;
+            box-shadow: 0 12px 28px rgba(255, 107, 0, 0.34);
+            transform: translateY(-1px);
+        }
+
+        /* Badges status */
+        .pill-badge {
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 600;
+            padding: var(--space-1) 10px;
+            border-radius: var(--radius-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        /* Dock score box cleanly as sticky bar below 1400px so it never overlaps cards */
+        @media (max-width: 1399.98px) {
+            .sticky-score-box {
+                position: sticky;
+                top: var(--space-3);
+                right: auto;
+                width: auto;
+                margin: var(--space-6) var(--space-6) 0 calc(var(--sidebar-width) + var(--space-6));
+                padding: var(--space-3) var(--space-5);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--space-4);
+            }
+            .sticky-score-box .score-label {
+                margin-bottom: 0;
+                font-size: 12px;
+            }
+            .sticky-score-box .score-value {
+                font-size: 22px;
+            }
+            .main-container {
+                padding: var(--space-6);
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .main-container {
+                margin-left: 0;
+                padding: var(--space-5) var(--space-4);
+            }
+            .sticky-score-box {
+                top: calc(var(--mobile-topbar-height) + var(--space-2));
+                margin: var(--space-4) var(--space-4) 0;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .main-container {
+                padding: var(--space-4) var(--space-3);
+            }
+            .sticky-score-box {
+                margin: var(--space-3) var(--space-3) 0;
+                padding: var(--space-3) var(--space-4);
+            }
+            .evaluation-header,
+            .evaluation-card {
+                padding: var(--space-4);
+            }
+            .marking-panel {
+                padding: var(--space-4);
+            }
+            .btn-submit-eval {
+                width: 100%;
+                padding: 0 var(--space-4);
+            }
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Include Sidebar -->
+    <div th:replace="~{admin/fragments :: sidebar('')}"></div>
+
+    <!-- Sticky Score Box -->
+    <div class="sticky-score-box">
+        <div class="score-label">Total Marks</div>
+        <div class="score-value" id="totalMarksDisplay" th:attr="data-max-marks=${submission != null and submission.paper != null ? submission.paper.totalMarks : '100'}">0 / 100</div>
+    </div>
+
+    <div class="main-container">
+        <!-- Header -->
+        <div class="evaluation-header">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <a th:href="@{/admin/submissions}" class="text-muted text-decoration-none small fw-bold d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-arrow-left"></i> BACK TO SUBMISSIONS
+                </a>
+                <span class="eval-status-badge">
+                    <i class="bi bi-clock-history me-1"></i> STATUS: <span th:text="${submission != null and submission.status != null ? #strings.toUpperCase(submission.status) : 'PENDING EVALUATION'}">PENDING EVALUATION</span>
+                </span>
+            </div>
+            <div class="row align-items-center g-3">
+                <div class="col-12">
+                    <h2 class="mb-2">
+                        Evaluate Student: <span class="enrollment-highlight" th:text="${submission != null and submission.student != null ? submission.student.enrollmentNo : 'ID'}">23CS001</span>
+                    </h2>
+                    <div class="d-flex flex-wrap gap-3 mt-2 text-meta fw-semibold" style="font-size: 13.5px;">
+                        <span><i class="bi bi-journal-text me-1 text-primary"></i> <span th:text="${submission != null and submission.paper != null ? submission.paper.subject : 'Subject'}">Data Structures</span></span>
+                        <span><i class="bi bi-mortarboard me-1 text-primary"></i> <span th:text="${submission != null and submission.paper != null ? 'Semester ' + submission.paper.semester : 'Sem'}">Sem 1</span></span>
+                        <span><i class="bi bi-award me-1 text-primary"></i> Max Marks: <span class="eval-max-badge font-monospace ms-1" th:text="${submission != null and submission.paper != null ? submission.paper.totalMarks : '100'}">100</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form th:action="@{/admin/submit-evaluation}" method="post" id="evaluationForm">
+            <input type="hidden" name="submissionId" th:value="${submission != null ? submission.id : ''}">
+            
+            <div th:if="${answers == null or answers.isEmpty()}" class="alert alert-info border-0 shadow-sm rounded-4 py-4">
+                <i class="bi bi-info-circle-fill me-2 fs-5"></i> No answers found for this submission.
+            </div>
+
+            <!-- Grouped Sections List -->
+            <div th:each="entry : ${groupedAnswers}" class="mb-5">
+                
+                <!-- Section Header Banner -->
+                <div class="section-banner">
+                    <div>
+                        <h4 class="fw-bold d-flex align-items-center">
+                            <i class="bi bi-collection-play-fill text-primary me-2 fs-5"></i>
+                            Section [[${entry.key}]]
+                        </h4>
+                        <small class="text-meta fw-semibold">Descriptive Questions & Answers</small>
+                    </div>
+                    <span class="section-count-badge">
+                        <i class="bi bi-list-task me-1"></i> [[${entry.value.size()}]] Question(s)
+                    </span>
+                </div>
+
+                <!-- Iterate over answers in this section -->
+                <div th:each="answer, iterStat : ${entry.value}" class="evaluation-card">
+                    
+                    <!-- Question Header -->
+                    <div class="q-title-row">
+                        <div class="q-text">
+                            <span class="text-primary me-2">[[${iterStat.count}]].</span>
+                            <span th:if="${answer.question != null and answer.question.pairId != null and answer.question.pairId != ''}" 
+                                  class="badge bg-warning text-dark me-2">OR CHOICE</span>
+                            [[${answer.questionText}]]
+                        </div>
+                        <div class="q-meta-badges">
+                            <span th:if="${(answer.studentAnswer != null and !answer.studentAnswer.trim().isEmpty()) or (answer.canvasData != null and ((answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()) or (answer.canvasData.canvasImage != null and !answer.canvasData.canvasImage.trim().isEmpty())))}" 
+                                  class="badge bg-success pill-badge"><i class="bi bi-check-circle me-1"></i> Attempted</span>
+                            <span th:if="${(answer.studentAnswer == null or answer.studentAnswer.trim().isEmpty()) and (answer.canvasData == null or ((answer.canvasData.canvasJson == null or answer.canvasData.canvasJson.trim().isEmpty()) and (answer.canvasData.canvasImage == null or answer.canvasData.canvasImage.trim().isEmpty())))}" 
+                                  class="badge bg-secondary pill-badge"><i class="bi bi-dash-circle me-1"></i> Skipped</span>
+                            
+                            <div class="marks-badge tabular-nums">
+                                Max: <span th:text="${answer.maxMarks != null ? answer.maxMarks : (answer.question != null and answer.question.marks != null ? answer.question.marks : 0)}">0</span> Marks
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Answer Response Panel -->
+                    <div class="student-answer-box">
+                        <div class="answer-box-label">Student's Written Response</div>
+                        <div class="student-answer-raw" th:text="${answer.studentAnswer ?: ''}"></div>
+                    </div>
+
+                    <!-- Student Drawing / Diagram Panel -->
+                    <div th:if="${answer.canvasData != null and ((answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()) or (answer.canvasData.canvasImage != null and !answer.canvasData.canvasImage.trim().isEmpty()))}" class="mb-4">
+                        <div class="eval-canvas-title"><i class="fa-solid fa-compass-drafting me-2 text-primary"></i> Student's Diagram / Drawing</div>
+                        
+                        <!-- High-fidelity Vector Canvas -->
+                        <div th:if="${answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()}" 
+                             class="eval-vector-canvas-wrap position-relative">
+                            <div class="canvas-wrapper grid-bg">
+                                <canvas th:id="'eval-canvas-' + ${answer.id}" width="800" height="400" th:attr="data-json=${answer.canvasData.canvasJson}"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- Fallback Image -->
+                        <div th:unless="${answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()}"
+                             class="eval-fallback-img-wrap position-relative overflow-hidden">
+                            <img th:src="${answer.canvasData.canvasImage}" 
+                                 class="img-fluid border rounded shadow-sm evaluation-drawing-img" 
+                                 style="max-height: 400px; cursor: zoom-in; background-color: white;" 
+                                 alt="Student Whiteboard Drawing"
+                                 data-bs-toggle="modal" 
+                                 th:data-bs-target="'#zoomModal-' + ${answer.id}">
+                        </div>
+                        
+                        <!-- Zoom Lightbox Modal (For Fallback Image) -->
+                        <div th:unless="${answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()}"
+                             class="modal fade zoom-modal" th:id="'zoomModal-' + ${answer.id}" tabindex="-1" aria-hidden="true" style="z-index: 1080;">
+                            <div class="modal-dialog modal-xl modal-dialog-centered">
+                                <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden" style="background-color: var(--card-bg); border: 1px solid var(--border-color);">
+                                    <div class="modal-header text-white py-3" style="background-color: var(--primary-hover);">
+                                        <h5 class="modal-title fw-bold"><i class="fa-solid fa-compass-drafting me-2"></i> Diagram View - Question #[[${answer.id}]]</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body p-4 text-center overflow-auto" style="background-color: var(--bg-canvas);">
+                                        <img th:src="${answer.canvasData.canvasImage}" class="img-fluid rounded border shadow-sm" style="max-height: 80vh; max-width: 100%; object-fit: contain; background-color: #ffffff; border-color: var(--border-color);" alt="Zoomed Diagram">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grading Panel -->
+                    <div class="marking-panel">
+                        <div class="row g-3 g-lg-4 align-items-end">
+                            <div class="col-12 col-sm-auto col-lg-3">
+                                <label class="form-label d-block">Assign Marks</label>
+                                <div class="marks-input-wrapper">
+                                    <input type="number" 
+                                           class="input-marks marks-input" 
+                                           th:name="'marks_' + ${answer.id}" 
+                                           min="0" 
+                                           th:max="${answer.maxMarks != null ? answer.maxMarks : (answer.question != null and answer.question.marks != null ? answer.question.marks : 0)}" 
+                                           step="0.5" 
+                                           required 
+                                           th:value="${answer.marksObtained != null ? answer.marksObtained : (((answer.studentAnswer == null or answer.studentAnswer.trim().isEmpty()) and (answer.canvasData == null or ((answer.canvasData.canvasJson == null or answer.canvasData.canvasJson.trim().isEmpty()) and (answer.canvasData.canvasImage == null or answer.canvasData.canvasImage.trim().isEmpty())))) ? 0 : '')}"
+                                           th:attr="data-pair-id=${answer.question != null ? answer.question.pairId : ''}, data-attempted=${(answer.studentAnswer != null and !answer.studentAnswer.trim().isEmpty()) or (answer.canvasData != null and ((answer.canvasData.canvasJson != null and !answer.canvasData.canvasJson.trim().isEmpty()) or (answer.canvasData.canvasImage != null and !answer.canvasData.canvasImage.trim().isEmpty())))}">
+                                    <span class="fs-4 fw-bold text-muted">/</span>
+                                    <span class="fs-4 fw-bold tabular-nums" style="color: var(--text-primary);" th:text="${answer.maxMarks != null ? answer.maxMarks : (answer.question != null and answer.question.marks != null ? answer.question.marks : 0)}">0</span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm col-lg-9">
+                                <label class="form-label d-block">Internal Feedback</label>
+                                <textarea class="feedback-area" 
+                                          th:name="'feedback_' + ${answer.id}" 
+                                          rows="1"
+                                          placeholder="Enter internal grading notes or student feedback here..." 
+                                          th:text="${answer.feedback}"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submission Button -->
+            <div class="text-center mt-5 mb-5">
+                <button type="submit" class="btn-submit-eval">
+                    <i class="bi bi-check-circle-fill me-2"></i> COMPLETE EVALUATION
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- DOMPurify for safe HTML/SVG rendering of student answers -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Safely render escaped student answers using DOMPurify allowlist (prevents stored XSS)
+            document.querySelectorAll('.student-answer-raw').forEach(el => {
+                const raw = el.textContent || '';
+                if (!raw.trim() || raw.trim().startsWith('{"type":"rich"')) return;
+                if (typeof DOMPurify !== 'undefined') {
+                    el.innerHTML = DOMPurify.sanitize(raw, {
+                        ADD_TAGS: ['svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'defs', 'linearGradient', 'stop', 'filter', 'feDropShadow', 'marker', 'g'],
+                        ADD_ATTR: ['viewBox', 'viewbox', 'xmlns', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'dominant-baseline', 'text-anchor', 'font-size', 'font-family', 'font-weight', 'filter', 'marker-end', 'marker-start', 'refX', 'refY', 'markerWidth', 'markerHeight', 'orient', 'stdDeviation', 'flood-color', 'flood-opacity', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'points', 'offset', 'stop-color', 'stop-opacity', 'transform', 'data-shape-type', 'data-shape-text', 'data-shape-fill', 'data-shape-border', 'data-shape-border-thickness', 'data-shape-border-style', 'data-shape-width', 'data-shape-height', 'data-shape-text-size', 'data-shape-text-color']
+                    });
+                }
+            });
+
+            const marksInputs = document.querySelectorAll('.marks-input');
+            const totalMarksDisplay = document.getElementById('totalMarksDisplay');
+            
+            function calculateTotal() {
+                let total = 0;
+                const maxTotalMarks = parseFloat(totalMarksDisplay.getAttribute('data-max-marks')) || 100;
+                let isValid = true;
+
+                marksInputs.forEach(input => {
+                    const rawVal = input.value.trim();
+                    const value = rawVal === '' ? 0 : parseFloat(rawVal);
+                    const max = parseFloat(input.getAttribute('max')) || 0;
+                    
+                    if (isNaN(value) || value < 0 || value > max) {
+                        input.style.borderColor = "var(--danger)";
+                        isValid = false;
+                    } else {
+                        input.style.borderColor = "";
+                        if (rawVal !== '') total += value;
+                    }
+                });
+
+                totalMarksDisplay.textContent = `${total} / ${maxTotalMarks}`;
+                return isValid;
+            }
+
+            const pairInputs = document.querySelectorAll('.marks-input[data-pair-id]');
+
+            function handlePairLogic() {
+                const activePairs = {};
+
+                // Identify which pairIds have active marks (> 0)
+                pairInputs.forEach(input => {
+                    const pairId = input.getAttribute('data-pair-id');
+                    if (pairId && pairId.trim() !== '') {
+                        const val = parseFloat(input.value);
+                        if (!isNaN(val) && val > 0) {
+                            activePairs[pairId] = input;
+                        }
+                    }
+                });
+
+                // Apply readOnly and style adjustments for inactive choice partners
+                pairInputs.forEach(input => {
+                    const pairId = input.getAttribute('data-pair-id');
+                    if (pairId && pairId.trim() !== '') {
+                        const activeInput = activePairs[pairId];
+
+                        if (activeInput && activeInput !== input) {
+                            input.value = '0';
+                            input.readOnly = true;
+                            input.style.opacity = '0.45';
+                            input.style.pointerEvents = 'none';
+                            input.setAttribute('title', 'Disabled: Marks already assigned to the other OR option.');
+                        } else {
+                            input.readOnly = false;
+                            input.style.opacity = '1';
+                            input.style.pointerEvents = 'auto';
+                            input.removeAttribute('title');
+                        }
+                    }
+                });
+            }
+
+            marksInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    handlePairLogic();
+                    calculateTotal();
+                });
+                input.addEventListener('change', function() {
+                    handlePairLogic();
+                    calculateTotal();
+                });
+            });
+
+            // Initial calculation & pair validation on page load
+            handlePairLogic();
+            calculateTotal();
+
+            // Initialize read-only static canvases for drawings
+            document.querySelectorAll('canvas[id^="eval-canvas-"]').forEach(canvasEl => {
+                const jsonStr = canvasEl.getAttribute('data-json');
+                if (jsonStr) {
+                    try {
+                        console.log("Loading static evaluation canvas:", canvasEl.id);
+                        const fabricCanvas = new fabric.StaticCanvas(canvasEl.id);
+                        fabricCanvas.loadFromJSON(jsonStr, () => {
+                            fabricCanvas.renderAll();
+                        });
+                    } catch (e) {
+                        console.error("Failed to load static Fabric canvas:", canvasEl.id, e);
+                    }
+                }
+            });
+
+            document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+                if (!calculateTotal()) {
+                    e.preventDefault();
+                    alert("Validation Error: Assigned marks exceed the maximum limit.");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

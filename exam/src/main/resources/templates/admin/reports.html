@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Reports - Admin Dashboard</title>
+    <!-- Bootstrap CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        /* Page-specific styles using canonical tokens from fragments.html */
+        .metric-card {
+            background-color: var(--card-bg);
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--space-5);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            height: 100%;
+            min-width: 0;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--card-shadow-hover);
+            border-color: var(--border-color-strong);
+        }
+
+        .table-subcard {
+            border: var(--border-width) solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background-color: var(--card-bg);
+        }
+
+        .table-subcard .table-responsive {
+            border: none;
+            margin: 0;
+        }
+
+        .text-primary {
+            color: var(--primary) !important;
+        }
+    </style>
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem("theme") || "light";
+            if (savedTheme === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Include Sidebar Fragment -->
+    <div th:replace="~{admin/fragments :: sidebar('reports')}"></div>
+
+    <main class="main-content">
+        <!-- Page Header -->
+        <header class="page-header pb-4 border-bottom" style="border-bottom-color: var(--border-color) !important;">
+            <div>
+                <h1 class="page-title mb-1">Performance Reports</h1>
+                <p class="text-meta mb-0">View student evaluation metrics and export generated reports</p>
+            </div>
+            
+            <div class="page-header-actions gap-3">
+                <a th:href="@{/admin/results}" class="btn btn-outline-primary">
+                    <i class="bi bi-eye"></i> View Results Table
+                </a>
+                <div class="profile-avatar profile-avatar-sm flex-shrink-0" th:text="${#strings.substring(adminName, 0, 1)}">S</div>
+            </div>
+        </header>
+
+        <!-- Metrics Cards Grid -->
+        <div class="row g-4 mb-4 card-equal-row">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="metric-card">
+                    <div class="stat-card-icon" style="background-color: var(--success-bg); color: var(--success-text);">
+                        <i class="bi bi-journal-check"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="stat-label d-block mb-1">Total Exams</span>
+                        <h4 class="stat-value" th:text="${totalExamsCount}">0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="metric-card">
+                    <div class="stat-card-icon" style="background-color: var(--primary-light); color: var(--primary);">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="stat-label d-block mb-1">Submissions</span>
+                        <h4 class="stat-value" th:text="${totalSubmissionsCount}">0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="metric-card">
+                    <div class="stat-card-icon" style="background-color: var(--warning-bg); color: var(--warning-text);">
+                        <i class="bi bi-clipboard2-data"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="stat-label d-block mb-1">Avg Marks</span>
+                        <h4 class="stat-value" th:text="${overallAverageScore}">0.0</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="metric-card">
+                    <div class="stat-card-icon" style="background-color: var(--danger-bg); color: var(--danger-text);">
+                        <i class="bi bi-trophy"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="stat-label d-block mb-1">Pass Rate</span>
+                        <h4 class="stat-value" th:text="${overallPassRate + '%'}">0%</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1: Subject-wise stats -->
+        <div class="admin-card mb-4">
+            <h3 class="section-heading mb-3">Subject Performance Analysis</h3>
+            <div class="table-subcard">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Subject Name</th>
+                                <th>Course / Sem</th>
+                                <th class="text-end">Submissions</th>
+                                <th class="text-end">Pass Rate (%)</th>
+                                <th class="text-end">Avg Marks</th>
+                                <th class="text-end">Highest Score</th>
+                                <th class="text-end">Lowest Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="stat : ${subjectStats}">
+                                <td class="fw-bold text-primary" th:text="${stat.subjectName}">Subject Name</td>
+                                <td class="fw-semibold text-nowrap" th:text="${(stat.courseName ?: 'N/A') + ' - ' + (stat.semester ?: 'N/A')}">BCA - Sem 3</td>
+                                <td class="text-end tabular-nums" th:text="${stat.totalSubmissions}">0</td>
+                                <td class="text-end fw-bold tabular-nums" th:text="${stat.passRate + '%'}">0%</td>
+                                <td class="text-end tabular-nums text-nowrap" th:text="${stat.averageMarks + ' / ' + stat.totalPaperMarks}">0.0</td>
+                                <td class="text-end fw-semibold tabular-nums" style="color: var(--success-text);" th:text="${stat.highestMarks}">0.0</td>
+                                <td class="text-end fw-semibold tabular-nums" style="color: var(--danger-text);" th:text="${stat.lowestMarks}">0.0</td>
+                            </tr>
+                            <tr th:if="${subjectStats == null or subjectStats.isEmpty()}">
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-3 text-primary d-block mb-2"></i>
+                                    <h6 class="fw-bold mb-1" style="color: var(--text-primary);">No subject records found</h6>
+                                    <p class="text-meta mb-0">Aggregate reports will display once exams are graded.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Division-wise participation & PDF export -->
+        <div class="row g-4 card-equal-row">
+            <!-- Left Table: Division participation -->
+            <div class="col-lg-7">
+                <div class="admin-card">
+                    <h3 class="section-heading mb-3">Division Attendance & Attempts</h3>
+                    <div class="table-subcard flex-grow-1">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Semester & Division</th>
+                                        <th class="text-end">Registered Students</th>
+                                        <th class="text-end">Exam Attempts</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="divStat : ${divisionStats}">
+                                        <td class="fw-bold text-primary" th:text="${divStat.divisionKey}">Semester 3 - A</td>
+                                        <td class="text-end tabular-nums" th:text="${divStat.totalStudents}">0</td>
+                                        <td class="text-end tabular-nums" th:text="${divStat.examAttempts}">0</td>
+                                    </tr>
+                                    <tr th:if="${divisionStats == null or divisionStats.isEmpty()}">
+                                        <td colspan="3" class="text-center py-5 text-muted">
+                                            <i class="bi bi-inbox fs-3 text-primary d-block mb-2"></i>
+                                            <h6 class="fw-bold mb-1" style="color: var(--text-primary);">No class participation data</h6>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Card: PDF Export control -->
+            <div class="col-lg-5">
+                <div class="admin-card">
+                    <h3 class="section-heading mb-2"><i class="bi bi-file-pdf text-danger me-2"></i>Export PDF Reports</h3>
+                    <p class="text-meta mb-4">Export detailed marksheet summary reports for individual subjects, semesters, or divisions directly to portable documents.</p>
+                    
+                    <form th:action="@{/admin/results/pdf}" method="get" class="d-flex flex-column flex-grow-1">
+                        <div class="mb-3">
+                            <label class="label-custom mb-2 d-block">Select Subject</label>
+                            <select class="form-select fw-medium" name="subject" required>
+                                <option value="">Select Subject</option>
+                                <option th:each="subj : ${distinctSubjects}" th:value="${subj}" th:text="${subj}"></option>
+                            </select>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label class="label-custom mb-2 d-block">Semester</label>
+                                <select class="form-select fw-medium" name="semester" required>
+                                    <option value="">Select Semester</option>
+                                    <option th:each="sem : ${distinctSemesters}" th:value="${sem}" th:text="${'Sem ' + sem}"></option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="label-custom mb-2 d-block">Division</label>
+                                <select class="form-select fw-medium" name="division">
+                                    <option value="">All Divisions</option>
+                                    <option th:each="divItem : ${distinctDivisions}" th:value="${divItem}" th:text="${'Div ' + divItem}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 mt-auto">
+                            <i class="bi bi-download"></i>Download Summary PDF
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
